@@ -9,7 +9,7 @@
 <meta property="og:image" content="/ogp.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧟</text></svg>">
-<link rel="modulepreload" href="js/main.js?v=c2607bf4">
+<link rel="modulepreload" href="js/main.js?v=db23bfc7">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Moul&family=Noto+Serif+Khmer:wght@600;800&family=Shippori+Mincho+B1:wght@600;800&display=swap">
 <style>
 :root{--c:#d8d0c0;--dim:#8f8879;--r:#7d100b;--k:#040404;--b:"Shippori Mincho B1","Noto Serif Khmer","Hiragino Mincho ProN",serif;--d:"Shippori Mincho B1","Moul","Hiragino Mincho ProN",serif;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
@@ -69,7 +69,7 @@ h1{font:800 clamp(38px,12.4vw,78px)/1.16 var(--d);color:#e6dfcf;margin-top:3vh;f
 </div>
 <section id="title" class="pg on"><h1><span data-t="t1">プノンペン・</span><span data-t="t2">オブ・ザ・</span><span data-t="t3">デッド</span></h1>
   <div class="lo"><p data-t="sub">灯りの消えた街を、朝まで歩く。</p><div class="sel"><button id="mw" data-t="mw">本編</button><button id="mr" data-t="mr">逃走</button><i></i><button id="p1" data-t="p1">ひとり</button><button id="p2" data-t="p2">ふたり</button></div><div id="chw"><div id="chs" style="display:contents"><button>一</button><button>二</button><button>三</button><button>四</button><button>五</button></div></div><button class="bt" id="go" data-t="start">読み込み中…</button><div id="lang"><button>日本語</button><button>English</button><button>ខ្មែរ</button></div><small>Characters: Microsoft Rocketbox (MIT). Map data: © OpenStreetMap contributors. Motion: mocap.cs.cmu.edu (NSF EIA-0196217). Textures: Poly Haven, ambientCG (CC0)</small></div></section>
-<section id="lobby" class="pg"><h2 data-t="lt">ふたりで</h2><p id="lm"></p><b id="lc" hidden></b><div id="lj"><button class="bt" id="lmk" data-t="lmk">部屋を作る</button><form id="lin"><input id="lcode" data-p="lcode" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="4けたの番号"><button class="bt" data-t="lin">入る</button></form></div><div id="ls" hidden><button class="bt" id="lsw" data-t="lsw">本編を始める</button><button class="bt" id="lsr" data-t="lsr">逃走を始める</button></div><button class="bt" id="lk" data-t="lk" hidden>招待リンクを送る</button><button class="bt s" id="lx" data-t="lx" hidden>部屋を出る</button><button class="bt s" id="lgo" data-t="bk">もどる</button></section>
+<section id="lobby" class="pg"><h2 data-t="lt">ふたりで</h2><p id="lm"></p><b id="lc" hidden></b><div id="lj"><button class="bt" id="lmk" data-t="lmk">部屋を作る</button><div id="lin"><input id="lcode" data-p="lcode" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="4けたの番号"><button type="button" class="bt" id="lgn" data-t="lin">入る</button></div></div><div id="ls" hidden><button class="bt" id="lsw" data-t="lsw">本編を始める</button><button class="bt" id="lsr" data-t="lsr">逃走を始める</button></div><button class="bt" id="lk" data-t="lk" hidden>招待リンクを送る</button><button class="bt s" id="lx" data-t="lx" hidden>部屋を出る</button><button class="bt s" id="lgo" data-t="bk">もどる</button></section>
 <section id="res" class="pg"><h2 id="rt"></h2><div id="rk"></div><dl id="rl"></dl><button class="bt" id="nx" data-t="next">次の章へ</button></section>
 <section id="over" class="pg"><h2 id="ot"></h2><button class="bt" id="cy"></button><button class="bt s" data-home data-t="quit">タイトルへ</button></section>
 <section id="pause" class="pg"><h2 data-t="pause">一時停止</h2><label class="sl"><span data-t="sens">視点の速さ</span><input type="range" id="sens" min=".4" max="2.4" step=".1"></label><button class="bt" id="rs" data-t="resume">もどる</button><button class="bt s" id="retry" data-t="retry">この章をやり直す</button><button class="bt s" data-home data-t="quit">タイトルへ</button></section>
@@ -83,5 +83,5 @@ h1{font:800 clamp(38px,12.4vw,78px)/1.16 var(--d);color:#e6dfcf;margin-top:3vh;f
 {const b=document.querySelector('#go'),bad=t=>{if(document.body.classList.contains('boot'))b.textContent=t};let gl=0;try{const c=document.createElement('canvas').getContext('webgl2');gl=!!c;const x=c&&c.getExtension('WEBGL_lose_context');x&&x.loseContext()}catch(e){}
 if(!gl)bad('このブラウザでは3Dを表示できません');else addEventListener('error',e=>{if(e.target&&e.target.tagName==='SCRIPT'){b.style.pointerEvents='auto';b.onclick=()=>location.reload();bad('読み込めませんでした。もう一度')}},true)}
 </script>
-<script type="module" src="js/main.js?v=c2607bf4"></script>
+<script type="module" src="js/main.js?v=db23bfc7"></script>
 </body></html>
