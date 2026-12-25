@@ -1,0 +1,63 @@
+// 文字（日本語・英語・クメール語）
+const D = {
+  t1: ['プノンペン・', 'PHNOM PENH', 'ភ្នំពេញ'], t2: ['オブ・ザ・', 'OF THE', 'ក្រុង'], t3: ['デッド', 'DEAD', 'ខ្មោចឆៅ'],
+  
+  load: ['読み込み中', 'Loading', 'កំពុងផ្ទុក'], best: ['最高得点', 'Best', 'ពិន្ទុខ្ពស់បំផុត'],
+  
+  
+  ch: ['第{n}章', 'Chapter {n}', 'ជំពូក {n}'],
+  
+  
+  
+  
+  
+  
+  reload: ['リロード', 'Reload', 'បញ្ចូលគ្រាប់'], lost: ['間に合わなかった', 'Too late', 'យឺតពេល'], 
+  yes: ['続ける（残り{n}回）', 'Continue ({n} left)', 'បន្ត (នៅសល់ {n})'], quit: ['タイトルへ', 'Title', 'ទំព័រដើម'], over: ['夜は、明けなかった。', 'Morning never came.', 'ព្រឹកមិនបានមកដល់ទេ។'],
+  clear: ['突破', 'Cleared', 'ឆ្លងកាត់'], acc: ['命中率', 'Accuracy', 'ភាពត្រឹមត្រូវ'], heads: ['頭に命中', 'Head shots', 'ចំក្បាល'], saved: ['助けた人', 'Rescued', 'បានសង្គ្រោះ'], combo: ['最大コンボ', 'Best combo', 'ខុមបូខ្ពស់បំផុត'], score: ['得点', 'Score', 'ពិន្ទុ'],
+  next: ['次の章へ', 'Next chapter', 'ជំពូកបន្ទាប់'], pause: ['一時停止', 'Paused', 'ផ្អាក'], resume: ['もどる', 'Resume', 'បន្ត'], retry: ['この章をやり直す', 'Restart chapter', 'ចាប់ផ្ដើមជំពូកឡើងវិញ'],
+  dawn: ['夜明けを見る', 'See the sunrise', 'មើលព្រះអាទិត្យរះ'],
+  end: ['夜が、明けた。', 'The sun came up.', 'ព្រះអាទិត្យរះហើយ។'], end2: ['トンレサップ川から、最初の船が来る。', 'The first boat comes down the Tonle Sap.', 'ទូកដំបូងមកតាមទន្លេសាប។'], newbest: ['記録更新', 'New best', 'កំណត់ត្រាថ្មី'],
+  err: ['読み込めませんでした。通信を確認して、もう一度お試しください。', 'Could not load. Check your connection and try again.', 'មិនអាចផ្ទុកបានទេ។ សូមពិនិត្យអ៊ីនធឺណិត ហើយព្យាយាមម្ដងទៀត។'], again: ['もう一度', 'Try again', 'ម្ដងទៀត'],
+  sub: ['灯りの消えた街を、朝まで歩く。', 'Walk the dead city until morning.', 'ដើរក្នុងទីក្រុងងងឹតរហូតដល់ព្រឹក'],
+  start: ['夜へ', 'Enter', 'ចូល'],
+  how: ['画面をなぞって狙い、右下で撃つ。足を撃てば、はって来る。', 'Swipe to aim. Fire with the button. Shoot the legs and they crawl.', 'អូសដើម្បីតម្រង់ ចុចប៊ូតុងដើម្បីបាញ់'],
+  howm: ['マウスで狙い、クリックで撃つ。Rでリロード、Qで振り向く。', 'Mouse to aim, click to fire, R to reload, Q to turn.', 'ប្រើម៉ៅស៍តម្រង់ ចុចដើម្បីបាញ់ R បញ្ចូលគ្រាប់ Q បែរក្រោយ'],
+  c0: ['路地裏', 'The Alley', 'ច្រកតូច'],
+  c1: ['屋台通り', 'Food Stall Street', 'ផ្លូវតូបអាហារ'],
+  c2: ['独立記念塔への道', 'Road to the Monument', 'ផ្លូវទៅវិមានឯករាជ្យ'],
+  c3: ['高層ビル街', 'The Towers', 'តំបន់អគារខ្ពស់'],
+  c4: ['リバーサイド', 'Riverside', 'មាត់ទន្លេ'],
+  s0: ['停電から三時間。部屋の外で、だれかが壁をひっかいている。', 'Three hours since the blackout. Something is scratching at the wall outside.', 'ដាច់ភ្លើងបីម៉ោងហើយ។ មានអ្វីមួយកំពុងកេះជញ្ជាំងនៅខាងក្រៅ។'],
+  s1: ['最初のひとりが倒れたのは、この通りだった。', 'This is the street where the first one fell.', 'មនុស្សដំបូងបានដួលនៅលើផ្លូវនេះ។'],
+  s2: ['大通りなら助かると、みんなが思っていた。', 'Everyone thought the boulevard would be safe.', 'គ្រប់គ្នាគិតថា មហាវិថីមានសុវត្ថិភាព។'],
+  s3: ['建設の止まったビルに、まだ人影がある。', 'Work stopped on the tower. There are still figures inside.', 'អគារឈប់សាងសង់ហើយ ប៉ុន្តែនៅមានស្រមោលមនុស្ស។'],
+  s4: ['川に出れば船がある。朝まで、もうすこし。', 'There are boats at the river. Not long until morning.', 'នៅមាត់ទន្លេមានទូក។ ជិតភ្លឺហើយ។'],
+  dark: ['灯りが、消えた。', 'The light is gone.', 'ភ្លើងរលត់ហើយ។'],
+  tuk: ['投げる前に、撃て', 'Shoot before he throws it', 'បាញ់មុនវាគប់'],
+  weak: ['脈打つ所を狙え', 'Aim for what is beating', 'តម្រង់កន្លែងដែលលោត'],
+  hear: ['音のするほうを向け', 'Turn toward the sound', 'បែរទៅរកសំឡេង'],
+  help: ['「助けて」', '“Help me”', '«ជួយផង»'],
+  thx: ['「……ありがとう」', '“…Thank you”', '«អរគុណ»'],
+  shotgun: ['散弾銃', 'Shotgun', 'កាំភ្លើងគ្រាប់រាយ'],
+  life: ['傷を手当てした', 'Wounds dressed', 'បានរុំរបួស'],
+  cont: ['まだ、立てるか。', 'Can you still stand?', 'នៅក្រោកឈរបានទេ?'],
+  sens: ['視点の速さ', 'Look speed', 'ល្បឿនមើល'],
+  fire: ['撃つ', 'Fire', 'បាញ់'],
+  mw: ['本編', 'Story', 'រឿង'], mr: ['逃走', 'Escape', 'រត់គេច'], p1: ['ひとり', 'Solo', 'ម្នាក់ឯង'], p2: ['ふたり', 'Two players', 'ពីរនាក់'],
+  rt: ['ノロドム大通り', 'Norodom Boulevard', 'មហាវិថីព្រះនរោត្តម'], rs: ['ワットプノンから独立記念塔へ、二キロ半。荷台から撃ち続けろ。', 'Two and a half kilometres, Wat Phnom to the Independence Monument. Keep firing from the back.', 'ពីវត្តភ្នំទៅវិមានឯករាជ្យ ចម្ងាយ២គីឡូកន្លះ។ បាញ់ពីក្រោយរថយន្តកុំឈប់។'],
+  rh: ['撃つボタンを押し続けて連射。赤いボンベは爆発する。', 'Hold the button to keep firing. Red gas bottles explode.', 'ចុចប៊ូតុងឱ្យជាប់ដើម្បីបាញ់ជាប់ៗ។ ធុងហ្គាសក្រហមផ្ទុះបាន។'], rhm: ['左ボタンを押し続けて連射。赤いボンベは爆発する。', 'Hold the left button to keep firing. Red gas bottles explode.', 'ចុចម៉ៅស៍ឆ្វេងឱ្យជាប់ដើម្បីបាញ់។ ធុងហ្គាសក្រហមផ្ទុះបាន។'],
+  stall: ['エンジンが、止まりかけている。', 'The engine is choking.', 'ម៉ាស៊ីនជិតរលត់ហើយ។'], run: ['かかった。', 'It caught.', 'ដំណើរការវិញហើយ។'], giant: ['大きいのが来る。頭を撃て。', 'A big one. Shoot the head.', 'មានអាធំមក។ បាញ់ក្បាល។'], mon: ['独立記念塔が見えてきた。', 'The Independence Monument is ahead.', 'វិមានឯករាជ្យនៅខាងមុខ។'],
+  rc: ['逃げ切った', 'Escaped', 'រត់រួចហើយ'], kills: ['倒した数', 'Killed', 'ចំនួនសម្លាប់'], most: ['これまでの最多', 'Your best', 'ច្រើនបំផុត'],
+  downed: ['倒れた。相手が手当てに来る。', 'You are down. Your partner is coming.', 'អ្នកដួលហើយ។ ដៃគូកំពុងមកជួយ។'], up: ['立て。', 'Get up.', 'ក្រោកឡើង។'], lostp: ['接続が切れた', 'Disconnected', 'ដាច់ការតភ្ជាប់'], left: ['相手がいなくなった。', 'Your partner is gone.', 'ដៃគូបានចាកចេញ។'], waitp: ['相手を待っている', 'Waiting for your partner', 'កំពុងរង់ចាំដៃគូ'], waith: ['相手が始めるのを待っています', 'Waiting for the host to start', 'រង់ចាំម្ចាស់បន្ទប់ចាប់ផ្តើម'], waitb: ['開始待ち', 'Waiting', 'កំពុងរង់ចាំ'], partner: ['相手', 'Partner', 'ដៃគូ'],
+  lt: ['ふたりで', 'Two players', 'លេងពីរនាក់'], l0: ['片方が部屋を作り、もう片方が4けたの番号を入れる。', 'One makes a room. The other enters its four digits.', 'ម្នាក់បង្កើតបន្ទប់ ម្នាក់ទៀតបញ្ចូលលេខ៤ខ្ទង់។'], lmk: ['部屋を作る', 'Make a room', 'បង្កើតបន្ទប់'], lcode: ['4けたの番号', 'Four digits', 'លេខ៤ខ្ទង់'], lin: ['入る', 'Join', 'ចូល'], lx: ['部屋を出る', 'Leave the room', 'ចេញពីបន្ទប់'], bk: ['もどる', 'Back', 'ត្រឡប់'], pickgo: ['モードを選んで始める', 'Pick a mode and start', 'ជ្រើសរើស ហើយចាប់ផ្តើម'],
+  lwait: ['この番号を相手に伝えてください。待っています。', 'Give this number to your partner. Waiting.', 'ប្រាប់លេខនេះទៅដៃគូ។ កំពុងរង់ចាំ។'], lwaits: ['相手を待っています', 'Waiting for your partner', 'កំពុងរង់ចាំដៃគូ'], lfind: ['部屋を探しています。番号が合っているか確認してください。', 'Looking for the room. Check that the number is right.', 'កំពុងស្វែងរកបន្ទប់។ សូមពិនិត្យលេខ។'], lready: ['相手とつながりました。', 'Your partner is here.', 'ដៃគូបានភ្ជាប់ហើយ។'], lfull: ['この番号は、ほかの人が作った部屋と重なっています。作り直してください。', 'That number is taken. Make another room.', 'លេខនេះមានគេប្រើហើយ។ សូមបង្កើតថ្មី។'], lconn: ['つないでいます', 'Connecting', 'កំពុងភ្ជាប់'], lno: ['ここでは、ふたりで遊べません。サインインしているか、ページに招待されているかを確認してください。', 'Two-player is not available here. Check that you are signed in and invited to this page.', 'មិនអាចលេងពីរនាក់នៅទីនេះបានទេ។ សូមពិនិត្យការចូលគណនី និងការអញ្ជើញ។'], l4: ['番号は4けたの数字です。', 'The number has four digits.', 'លេខត្រូវមាន៤ខ្ទង់។'],
+  back: ['うしろ', 'Behind', 'ខាងក្រោយ'],
+};
+export const LANGS = ['ja', 'en', 'km'];
+let L = 0;
+try { const s = localStorage.getItem('ppd-lang'); L = Math.max(0, LANGS.indexOf(s || navigator.language.slice(0, 2))); if (!s && LANGS.indexOf(navigator.language.slice(0, 2)) < 0) L = 1; } catch {}
+export const lang = () => L;
+export const tx = (k, n) => (D[k] ? D[k][L] : k).replace('{n}', n);
+export function setLang(i) { L = i; try { localStorage.setItem('ppd-lang', LANGS[i]); } catch {} apply(); }
+export function apply() { document.documentElement.lang = LANGS[L]; document.querySelectorAll('[data-t]').forEach(e => e.textContent = tx(e.dataset.t)); document.querySelectorAll('[data-p]').forEach(e => e.placeholder = tx(e.dataset.p)); document.querySelectorAll('#lang button').forEach((b, i) => b.setAttribute('aria-pressed', i === L)); }
