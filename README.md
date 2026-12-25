@@ -3,6 +3,7 @@
 停電した真夜中のプノンペンを、懐中電灯と銃だけで進む一人称ホラーシューティング。Three.js 製。流血表現あり。
 
 - `public/` ゲーム本体
+- `src/` 元のプログラム。`npx esbuild src/js/game.js --bundle --minify --format=esm --outfile=public/js/main.js` で1本にまとめる
 - `worker.js` ふたりプレイの中継（Cloudflare Workers + Durable Objects。何も保存しない）
 
 `npx wrangler deploy` で公開。Cloudflare Pages では中継が動かないので Workers に置く。

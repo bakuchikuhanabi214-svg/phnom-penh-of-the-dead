@@ -1,0 +1,6 @@
+/a/*
+  Cache-Control: public, max-age=86400
+/v/*
+  Cache-Control: public, max-age=86400
+/n/*
+  Cache-Control: public, max-age=86400
