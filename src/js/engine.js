@@ -100,7 +100,8 @@ gl_FragColor=vec4(c,1.);gl_FragDepth=clamp(.5+.5*((nf.y+nf.x)-2.*nf.x*nf.y*d)/(n
   async light(s) { return this.irr[s] ||= await (await fetch(`irr${s}.json`)).json(); }
   fetchNode(s, n) {
     const k = this.key(s, n); if (this.blobs.has(k)) return this.blobs.get(k);
-    const g = async u => { for (let i = 0; ; i++) try { const r = await fetch(u); if (!r.ok) throw Error(u); return await r.blob(); } catch (e) { if (i > 2) throw e; await new Promise(r => setTimeout(r, 600 * (i + 1))); } };
+    const g = async u => { for (let i = 0; ; i++) { const c = new AbortController(); let t; const live = () => { clearTimeout(t); t = setTimeout(() => c.abort(), 9000); }; // 9秒届かなければ、つなぎ直す
+      try { live(); const r = await fetch(u, { signal: c.signal }); if (!r.ok) throw Error(u); const b = [], d = r.body.getReader(); for (;;) { const x = await d.read(); if (x.done) break; live(); b.push(x.value); } return new Blob(b, { type: r.headers.get('content-type') || '' }); } catch (e) { if (i > 5) throw e; await new Promise(r => setTimeout(r, 600 * (i + 1))); } finally { clearTimeout(t); } } };
     const p = Promise.all([g(`v/${k}.webp`), g(`v/${k}.png`)]);
     p.catch(() => this.blobs.delete(k)); this.blobs.set(k, p); return p;
   }

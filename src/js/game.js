@@ -167,7 +167,8 @@ async function cripple(z) { // 足をやられたら、はって追ってくる
 }
 function fling(o, dir) { const v = new V3(-dir.x * 2 + rnd(-1.5, 1.5), 3.4, -dir.z * 2), f = dt => { v.y -= 9 * dt; o.position.addScaledVector(v, dt); o.rotation.x += dt * 9; o.rotation.z += dt * 6; if (o.position.y < W.ground + .1 && v.y < 0) { v.y *= -.35; v.x *= .5; v.z *= .5; } if ((o.lf = (o.lf || 0) + dt) > 2.4) { W.tick.delete(f); o.free ? o.free() : W.scene.remove(o); } }; W.tick.add(f); }
 async function kill(z, head, dir, pop, part) {
-  z.st0 = z.st; z.dead = 1; z.st = 'dead'; z.wind = 0; G.st.kills++; if (z.helmet) { const h = z.helmet; z.helmet = null; W.scene.attach(h); fling(h, new V3(0, 0, 1)); }
+  z.st0 = z.st; z.dead = 1; z.st = 'dead'; z.wind = 0; G.st.kills++; net.hit(z.id, 99); // 倒したことを相手にも確実に伝える
+  if (z.helmet) { const h = z.helmet; z.helmet = null; W.scene.attach(h); fling(h, new V3(0, 0, 1)); }
   if (head && pop) { S.play('burst', 1, 0, rnd(.9, 1.1)); gore.sever(z, 'head', dir); gore.wall(z.at('Neck'), dir.clone().negate(), 6); } else cry('die' + (rnd(2) | 0), z.root.position, .8, rnd(.8, 1.1));
   // 弾の来た向きと、当たった場所の衝撃を体に渡す
   const f = dir.clone().negate().setY(0).normalize(), pw = pop ? rnd(2.6, 3.6) : rnd(1.5, 2.4); f.multiplyScalar(pw).setY(head ? rnd(.1, .5) : rnd(.2, .9));
@@ -241,7 +242,7 @@ W.game = dt => {
   for (const z of near) {
     const r = z.root, p = r.position, head = z.prone ? 1.45 : 0; z.cool -= dt; z.dist = Math.hypot(p.x - P.x, p.z - P.z) - head; const br = Math.abs(bearing(p));
     if (z.helmet) helmetFit(z); if (z.push > .01) { const d = Math.atan2(p.x - P.x, p.z - P.z); p.x += Math.sin(d) * z.push * dt * 1.8; p.z += Math.cos(d) * z.push * dt * 1.8; z.push *= Math.exp(-dt * 7); }
-    if (z.st === 'still') { z.lit = br < cone && W.torchK > .5 ? (z.lit || 0) + dt : 0; z.age = (z.age || 0) + dt; if (z.lit > .45 || z.age > 11 || W.time - (G.noise || -9) < .05 && z.dist < 7 && z.age > 1) wake(z); continue; }
+    if (z.st === 'still') { z.lit = br < cone && W.torchK > .5 ? (z.lit || 0) + dt : 0; z.age = (z.age || 0) + dt; if (z.lit > .45 || z.age > 6 || W.time - (G.noise || -9) < .05 && z.dist < 7 && z.age > 1) wake(z); continue; }
     if (z.st === 'fall') continue; const want = Math.atan2(P.x - p.x, P.z - p.z); r.rotation.y += wrap(want - r.rotation.y) * Math.min(1, dt * (z.st === 'turn' ? 9 : 5)); if (z.st === 'turn') continue;
     if (z.prey && !z.prey.dead && !z.prey.gone) { const h = z.prey.root.position, dx = h.x - p.x, dz = h.z - p.z, d = Math.hypot(dx, dz); r.rotation.y = Math.atan2(dx, dz); if (d > .62) { p.x += dx / d * z.speed * dt; p.z += dz / d * z.speed * dt; } else { z.prey.dead = 1; cry('die1', h, 1, 1.5); civFall(z.prey); z.prey = null; z.speed = 1; } continue; }
     z.prey = null; danger = Math.max(danger, clamp(1.3 - z.dist / 8, 0, 1)); const u = Math.atan2(p.x - P.x, p.z - P.z), rs = 1.12 + head, stop = z.far || (z.waiting ? 2.7 : 1.18);
@@ -265,7 +266,7 @@ if (br > W.hfov * .46 && z.dist < 12) { off.push([bearing(p), z.dist, z.st === '
 function mateStep(dt) { if (!net.on) return; Object.assign(net.me, { y: wrap(W.yaw), p: W.pitch, f: G.st.shots, l: G.life }); const m = G.mate; if (!m) return; const p = net.live && net.peer && net.peer.k === net.key ? net.peer : null; m.root.visible = m.gun.visible = m.a.sh.visible = !!p; if (!p) return; m.set(p); const s = net.host ? 1 : -1, k = Math.min(.95, G.C.hw * .62); m.root.position.x = W.pos.x + s * k; m.root.position.z = W.pos.z - .42; m.root.rotation.y = lerp(m.root.rotation.y, Math.PI + clamp(wrap(p.yaw), -1.2, 1.2), Math.min(1, dt * 5)); W.nxt ? m.a.play('Walk', .2, 1) : m.a.play('Idle', .3, .8); }
 async function mateMake() { if (G.mate) { G.mate.free(); G.mate = null; } if (!net.on) return; const m = G.mate = await Mate.make(W, prop); m.root.rotation.y = Math.PI; m.shot = a => S.play('gun', .5, net.host ? .7 : -.7, rnd(.95, 1.05)); }
 // 次の場所へ進む前に、相手がそろうのを待つ
-async function sync(st) { if (!net.on) return; net.me.st = st; let t = 0, told = 0; await until(() => { t += .08; const p = net.peer; if (!net.live) return t > 1; const ok = p && p.k === net.key && p.st >= st; if (!ok && t > 1.4 && !told) { told = 1; say(tx('waitp'), 4); } return ok || t > 60; }); }
+async function sync(st) { if (!net.on) return; net.me.st = st; let t = 0, told = 0; await until(() => { t += .08; const p = net.peer; if (!net.live) return t > 1; const ok = p && p.k === net.key && p.st >= st; if (!ok && t > 1.4 + told * 4) { told++; say(tx('waitp'), 4.2); } return ok || t > (p && p.k === net.key && p.l <= 0 ? 6 : 30); }); }
 const thr = $('#thr'); thr.innerHTML = '<svg viewBox="-110 -110 220 220"></svg>'.repeat(5); [...thr.children].forEach(e => e.innerHTML = '<path d="M-46-84Q0-108 46-84Q0-98-46-84Z"/>');
 function threat(l) {
   l.sort((a, b) => a[1] - b[1]); [...thr.children].forEach((e, i) => { const t = l[i]; if (!t) { e.style.opacity = 0; return; } e.style.opacity = clamp(1.25 - t[1] / 12, .35, 1) * (t[2] ? .6 + .4 * Math.sin(W.time * 26) : 1); e.style.transform = `rotate(${-t[0] * 57.3}deg) scale(${t[1] < 4 ? 1.12 : 1})`; });
@@ -293,7 +294,7 @@ async function boss(C) {
   const z0 = a.root.position.z; await W.anim(3, t => { a.root.position.z = lerp(z0, P.z - c.wait, t); if (b.float) a.root.position.y = W.ground + b.fy; }); live(id); b.pose2 = null; say(tx('weak'), 2.6); b.wk = 1;
   while (b.hp > 0) { const rage = b.hp < b.max * .5; if (rage && !b.aggro) { b.aggro = 1; S.play(b.float ? 'wail' : 'roar', 1); W.shake = .7; b.pose2 = 'wide'; await wait(1); b.pose2 = null; } b.wi = (b.wi + 1 + (rnd(3) | 0)) % BONE.length; await AI[c.type](b, rage); live(id); if (b.hp > 0) await wait(rage ? .35 : .7); }
   // たおれる
-  b.dead = 1; b.wk = 0; b.pose2 = null; b.float && (b.float = false); hud.bar.classList.remove('on'); [...G.shots].forEach(q => q.end()); G.z.forEach(z => !z.dead && kill(z, false, new V3(0, 0, 1))); S.music(null); 
+  net.hit('boss', 500); b.dead = 1; b.wk = 0; b.pose2 = null; b.float && (b.float = false); hud.bar.classList.remove('on'); [...G.shots].forEach(q => q.end()); G.z.forEach(z => !z.dead && kill(z, false, new V3(0, 0, 1))); S.music(null); 
   S.play(c.type === 'bride' ? 'wail' : 'roar', 1, 0, .7); if (b.knife) { W.scene.attach(b.knife); fling(b.knife, new V3(0, 0, 1)); b.knife = null; }
   for (let i = 0; i < 6; i++) { gore.spray(b.at(BONE[i % 5]), new V3(rnd(-1, 1), .5, 1), 30, 4, .045); gore.bits(b.at(BONE[i % 5]), new V3(rnd(-1, 1), .5, 1), 2); S.play('head', .7, rnd(-.4, .4), rnd(.7, 1)); b.hit = 1.2; W.shake = .4; b.hitDir *= -1; await wait(.24); }
   W.torchK = 1; b.root.visible = true; if (!b.float) gore.sever(b, 'LeftForeArm', new V3(0, .3, 1)); b.collapse(new V3(rnd(-.6, .6), .3, -1.4), 'body', { tone: 1 }); await wait(1.5); live(id); gore.pool(b.at('Spine1'), 2.6); S.play('fall', 1, 0, .6); W.shake = 1; W.fx.burst(b.at('Hips'), new V3(0, 1, 0), 20, [.16, .012, .01], 2, 2, .7); await wait(2.2); await W.anim(1.8, t => a.own.uZ.value.y = t); a.free(); G.boss = null; core.visible = false; live(id);
@@ -363,19 +364,25 @@ async function prepare(C) {
   const warm = []; for (const m of new Set([...C.z, C.h, ...(C.boss ? [C.boss.m] : []), C.civ])) { const a = await W.actor(m, { zombie: m !== C.civ }); a.root.position.set(W.pos.x, W.ground, W.pos.z - 5); warm.push(a); } for (const k of ['durian', 'heart', 'gun', 'helmet']) { const g = prop(make[k]()); g.position.set(W.pos.x, 1, W.pos.z - 4); warm.push(g); } gore.decal(new V3(W.pos.x, .02, W.pos.z - 3), UPV, 1, 0); gore.bits(new V3(W.pos.x, 1, W.pos.z - 3), UPV, 3);
   lens(); arms.guns.forEach(g => g.visible = true); W.scene.updateMatrixWorld(true); W.draw(); warm.forEach(a => a.free()); gore.sweep(); W.tick.clear(); bar.style.width = '100%';
 }
+// 物陰に入ったまま、または遠くに離れたままの敵は、見える所まで連れ戻す
+function seek(dt) { if (!G.on || G.hold || !W.cur) return; for (const z of G.z) { if (z.dead || z.prey || z.st === 'fall' || z.st === 'wind') continue; const d = z.at('Spine1', lx).sub(W.cam.position), l = d.length(), q = W.cur.hit(d.normalize()); z.hid = l > 15 || q && q < l - .5 && l > 2 ? (z.hid || 0) + dt : 0; if (z.hid < 5) continue; z.hid = 0; const p = z.root.position, b = p.z > W.pos.z ? 1 : -1; p.x = W.pos.x + rnd(-.3, .3); p.z = W.pos.z + b * 5.5; if (z.far) z.far = 4; if (z.st === 'still') wake(z); } }
 async function run(list, id, tag = 'x') { // 出現の台本を流し、全員たおすまで待つ
-  let left = list.length; for (const [i, e] of list.entries()) W.wait(e[3]).then(async () => { if (id !== G.run) return; try { if (e[0] === 'blackout') await blackout(); else if (e[0] === 'civ') await civilian(e[1], e[2], tag + '.' + i); else if (make[e[0]] && e[0] !== 'helmet') item(e[0], e[1], e[2]); else await spawn(e[0], e[1], e[2], e[4], { key: tag + '.' + i }); } catch (x) { if (!(x instanceof Stop)) console.error(x); } left--; });
-  await until(() => left <= 0 && !G.z.some(z => !z.dead) && !G.shots.length);
+  let left = list.length; for (const [i, e] of list.entries()) W.wait(e[3]).then(async () => { if (id !== G.run) return; try { if (e[0] === 'blackout') await blackout(); else if (e[0] === 'civ') await civilian(e[1], e[2], tag + '.' + i); else if (make[e[0]] && e[0] !== 'helmet') item(e[0], e[1], e[2]); else for (let k = 0; ; k++) try { await spawn(e[0], e[1], e[2], e[4], { key: tag + '.' + i }); break; } catch (x) { if (x instanceof Stop || k > 2) throw x; await wait(.8); } } catch (x) { if (!(x instanceof Stop)) console.error(x); } left--; });
+  await until(() => { seek(.08); return left <= 0 && !G.z.some(z => !z.dead) && !G.shots.length; });
 }
 const TAG = { clear: 0 };
+// 章のあいだに、この先の場所の画像を近い順に全部取っておく
+async function supply(C, id) { for (let n = C.from + 1; n <= C.to && id === G.run; n++) await W.fetchNode(C.s, n).catch(() => {}); }
+// 次の場所の画像がまだなら、止まって見えないように知らせる
+async function arrive(s, n) { let ok = 0, er, t = 0, c = 0; W.loadNode(s, n).then(() => ok = 1, e => { er = e; ok = 1; }); await until(() => { if (!ok && (t += .08) > .8 + c * 3) { c++; say(tx('lnode'), 3.2); } return ok; }); if (er) throw er; }
 async function chapter(i) {
   const id = ++G.run; cleanup(); const C = CH[i]; G.ch = i; mode('story'); G.zi = 0; G.on = 0; G.hold = 1; G.st = { shots: 0, hits: 0, heads: 0, kills: 0, civ: 0, saved: 0, hurt: 0 }; G.mag = MAG; G.shells = 0; G.inv = 0; G.C = C; ui();
   document.body.className = 'play'; ['#title', '#res', '#over', '#pause', '#fin', '#fail'].forEach(s => show(s, false)); $('#cn').textContent = tx('ch', i + 1); $('#ct').textContent = tx('c' + i); $('#cs').textContent = tx('s' + i); $('#cc').textContent = C.time; show('#card'); S.music('dread', .5);
   const t0 = performance.now(); await prepare(C); live(id); await mateMake(); live(id); const left = 4200 - (performance.now() - t0); if (left > 0) await new Promise(r => setTimeout(r, left)); live(id);
-  await sync(0); show('#card', false); show('#veil', false); G.on = 1; G.hold = 0; arms.away = 0; if (i === 0) say(tx(matchMedia('(hover:none)').matches ? 'how' : 'howm'), 5); await wait(i ? 1 : 3.5);
+  await sync(0); show('#card', false); show('#veil', false); G.on = 1; G.hold = 0; arms.away = 0; supply(C, id); if (i === 0) say(tx(matchMedia('(hover:none)').matches ? 'how' : 'howm'), 5); await wait(i ? 1 : 3.5);
   for (let n = C.from; n <= C.to; n++) {
     await sync(n + 1); live(id);
-    if (n > C.from) { G.walking = 1; await wait(.8); await W.walk(C.s, n, 3.1, () => S.play('step', .45, rnd(-.3, .3), rnd(.8, 1.05))); live(id); G.walking = 0; if (n < C.to) W.prefetch(C.s, n + 1); [...G.items].forEach(q => { if (q.m.position.z > W.pos.z + 1) { G.items = G.items.filter(x => x !== q); q.m.free(); } }); [...G.dead].forEach(z => { if (z.root.position.z > W.pos.z + 5) drop(z); }); }
+    if (n > C.from) { G.walking = 1; await wait(.8); await arrive(C.s, n); await W.walk(C.s, n, 3.1, () => S.play('step', .45, rnd(-.3, .3), rnd(.8, 1.05))); live(id); G.walking = 0; if (n < C.to) W.prefetch(C.s, n + 1);  [...G.items].forEach(q => { if (q.m.position.z > W.pos.z + 1) { G.items = G.items.filter(x => x !== q); q.m.free(); } }); [...G.dead].forEach(z => { if (z.root.position.z > W.pos.z + 5) drop(z); }); }
     if (n === C.to) { await wait(.6); if (C.boss) await boss(C); else { S.music('hunt', .5); await run(C.last, id, 'L'); S.music('dread', .5); await wait(1.5); } live(id); break; }
     await run(C.waves[n], id, String(n)); await wait(rnd(.8, 1.8));
   }
@@ -397,7 +404,7 @@ function fail() {
 }
 function retreat() { G.z.forEach(z => { if (!z.dead) { z.wind = 0; z.st === 'wind' && (z.st = 'walk'); z.cool = 1.8; const p = z.root.position, a = Math.atan2(p.x - W.pos.x, p.z - W.pos.z), d = Math.max(5.5, z.dist || 0); if (!z.prey) { p.x = clamp(W.pos.x + Math.sin(a) * d, W.pos.x - G.C.hw * 1.5, W.pos.x + G.C.hw * 1.5); p.z = W.pos.z + (Math.cos(a) < 0 ? -1 : 1) * Math.max(4.8, Math.abs(Math.cos(a)) * d); } } }); }
 $('#cy').onclick = () => { net.me.up = (net.me.up || 0) + 1; revive(); };
-function revive() { if (!$('#over').classList.contains('on')) return; G.dn++; G.credit--; W.paused = 0; W.drop = W.tilt = 0; W.shake = W.kick = 0; W.pitch = W.tpitch = -.03; W.yaw = W.tyaw = G.mode === 'ride' ? ride.h : G.boss ? Math.atan2(-(G.boss.root.position.x - W.pos.x), -(G.boss.root.position.z - W.pos.z)) : 0; wipe(); G.life = MAXLIFE; G.mag = G.mode === 'ride' ? RMAG : MAG; G.inv = 2.5; [...G.shots].forEach(q => q.end()); G.mode === 'ride' ? ride.again() : retreat(); G.hold = 0; show('#over', false); document.body.className = 'play'; S.duck(1); ui(); lock(); }
+function revive() { if (!$('#over').classList.contains('on')) return; G.dn++; G.credit--; G.down = 0; arms.away = 0; W.paused = 0; W.drop = W.tilt = 0; W.shake = W.kick = 0; W.pitch = W.tpitch = -.03; W.yaw = W.tyaw = G.mode === 'ride' ? ride.h : G.boss ? Math.atan2(-(G.boss.root.position.x - W.pos.x), -(G.boss.root.position.z - W.pos.z)) : 0; wipe(); G.life = MAXLIFE; G.mag = G.mode === 'ride' ? RMAG : MAG; G.inv = 2.5; [...G.shots].forEach(q => q.end()); G.mode === 'ride' ? ride.again() : retreat(); G.hold = 0; show('#over', false); document.body.className = 'play'; S.duck(1); ui(); lock(); }
 const go = async i => { try { await chapter(i); } catch (e) { if (e instanceof Stop) return; console.error(e); $('#rf').onclick = () => { S.init(); go(i); }; show('#card', false); show('#fail'); document.body.className = 'menu'; } };
 // ---- 逃走モード ----
 const mode = m => { G.mode = m; document.documentElement.dataset.mode = m; };
