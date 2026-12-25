@@ -420,7 +420,7 @@ function launch(m, ch) { if (net.on) { if (!net.host) return; net.start = { mode
 function begin(g) { S.init(); W.paused = 0; G.life = MAXLIFE; G.credit = g.mode === 'ride' ? 5 : 3; S.duck(1); if (net.on) { net.reset(`${g.mode[0]}${g.ch}.${g.n}`); net.used = {}; net.start0 = g.n % 9973; net.me = { st: -1, l: MAXLIFE, up: 0, f: 0, s: 0 }; } lock(); show('#lobby', false); g.mode === 'ride' ? guard(rideRun) : go(g.ch); }
 net.onstart = g => { if (g.n === G.sn) return; G.sn = g.n; begin(g); };
 net.onjoin = () => { S.play('item', .6); lobby(); }; net.onleave = () => { if (G.on) say(tx('left'), 3); lobby(); };
-function lobby(msg) { const on = net.on, l = net.live; $('#lm').textContent = msg || (!on ? tx('l0') : l ? tx(net.host ? 'lready' : 'waith') : net.full ? tx('lfull') : tx(net.host ? 'lwait' : 'lfind')); $('#lc').textContent = on ? net.code : ''; $('#lc').hidden = !on; $('#lj').hidden = on; $('#lx').hidden = !on; $('#lgo').textContent = tx(on && net.host && l ? 'pickgo' : 'bk'); paint(); }
+function lobby(msg) { const on = net.on, l = net.live; $('#lm').textContent = msg || (!on ? tx('l0') : l ? tx(net.host ? 'lready' : 'waith') : net.full ? tx('lfull') : tx(net.host ? 'lwait' : 'lfind')); $('#lc').textContent = on ? net.code : ''; $('#lc').hidden = !on; $('#lj').hidden = on; $('#lx').hidden = !on; $('#ls').hidden = !(on && net.host && l); $('#lk').hidden = !(on && net.host && !l && !window.claude); paint(); }
 const paint = () => { const r = G.pm === 'ride'; $('#mw').setAttribute('aria-pressed', !r); $('#mr').setAttribute('aria-pressed', r); $('#p1').setAttribute('aria-pressed', !net.on); $('#p2').setAttribute('aria-pressed', net.on); $('#p2').textContent = net.on ? tx('p2') + ' ' + net.code + (net.live ? ' ●' : ' …') : tx('p2'); document.querySelectorAll('#chs button').forEach((b, i) => b.parentNode.hidden = r || !(save.open || net.on)); const g = net.on && !net.host; $('#go').disabled = g || net.on && !net.live; $('#go').textContent = tx(g ? 'waitb' : net.on && !net.live ? 'lwaits' : 'start'); };
 setInterval(() => { if (net.on && $('#title').classList.contains('on') && net.live !== G.lv) { G.lv = net.live; lobby(); } }, 700);
 const enter = async (code, host) => { lobby(tx('lconn')); const ok = await net.open(code, host).catch(() => false); lobby(ok ? '' : tx('lno')); };
@@ -428,6 +428,10 @@ $('#mw').onclick = () => { S.init(); S.play('click', .6); G.pm = 'story'; paint(
 $('#p1').onclick = () => { S.init(); if (net.on) net.close(); net.start = null; paint(); }; $('#p2').onclick = () => { S.init(); show('#lobby'); lobby(); };
 $('#lmk').onclick = () => enter(String(1000 + Math.random() * 9000 | 0), true); $('#lin').onsubmit = e => { e.preventDefault(); const c = $('#lcode').value.replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 65248)).replace(/\D/g, ''); if (c.length !== 4) return lobby(tx('l4')); $('#lcode').blur(); enter(c, false); };
 $('#lx').onclick = () => { net.close(); net.start = null; lobby(); }; $('#lgo').onclick = () => { show('#lobby', false); paint(); };
+$('#lsw').onclick = () => { G.pm = 'story'; S.play('sting', .6); launch('story', G.pick); }; $('#lsr').onclick = () => { G.pm = 'ride'; S.play('sting', .6); launch('ride', G.pick); };
+$('#lk').onclick = async () => { const url = `${location.origin}${location.pathname}?r=${net.code}`; try { if (G.soft && navigator.share) return await navigator.share({ title: document.title, url }); await navigator.clipboard.writeText(url); $('#lk').textContent = tx('copied'); setTimeout(() => $('#lk').textContent = tx('lk'), 1800); } catch (e) { if (e && e.name !== 'AbortError') prompt(tx('lk'), url); } };
+addEventListener('pointerdown', () => S.init(), { once: true, capture: true });
+{ const r = new URLSearchParams(location.search).get('r'); if (/^\d{4}$/.test(r || '')) { history.replaceState(null, '', location.pathname); setTimeout(() => { show('#lobby'); enter(r, false); }, 300); } }
 
 // ---- タイトル ----
 async function title() {

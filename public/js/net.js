@@ -2,11 +2,19 @@
 const TOPIC = 'ppd', num = (v, a, b, d = 0) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : d;
 const bc = code => { if (!window.BroadcastChannel) return null; const c = new BroadcastChannel('ppd-' + code); let f = null; c.onmessage = e => f && f(e.data); return { send: d => c.postMessage(d), on: g => f = g, close: () => c.close() }; };
 async function viaRoom(code) { // claude.ai の画面で開いているとき
-  if (!window.claude || !window.claude.use) return null; const r = await Promise.race([window.claude.use('room'), new Promise(y => setTimeout(() => y(null), 9000))]).catch(() => null); if (!r) return null;
+  if (!window.claude || !window.claude.use) return null; const r = await Promise.race([window.claude.use('room'), new Promise(y => setTimeout(() => y(null), 15000))]).catch(() => null); if (!r) return null;
   const j = await r.join('ppd-' + code); let f = null, bad = 0; await j.on(TOPIC, (m, x) => { const d = m && m.v ? m : x && x.v ? x : m && m.data; f && f(d); }); return { send: d => { try { const p = j.emit(TOPIC, d); p && p.catch && p.catch(() => { bad++; }); } catch { bad++; } }, on: g => f = g, close: () => { try { j.leave && j.leave(); } catch {} }, get bad() { return bad; } };
 }
-function viaSocket(code) { // 自分のサイトに置いたとき（worker.js が中継する）
-  return new Promise(done => { let f = null, ws, open = 0, dead = 0; const go = first => { try { ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${code}`); } catch { return done(null); } const t = setTimeout(() => first && !open && (dead = 1, ws.close(), done(null)), 5000); ws.onopen = () => { open = 1; clearTimeout(t); first && done(api); }; ws.onmessage = e => { try { f && f(JSON.parse(e.data)); } catch {} }; ws.onclose = () => { clearTimeout(t); if (first && !open) return done(null); if (!dead) setTimeout(() => go(0), 1200); }; ws.onerror = () => {}; }; const api = { send: d => ws.readyState === 1 && ws.send(JSON.stringify(d)), on: g => f = g, close: () => { dead = 1; ws.close(); } }; go(1); });
+function viaSocket(code) { // 自分のサイトに置いたとき（worker.js が中継する）。切れたら何度でもつなぎ直す
+  return new Promise(done => {
+    let f = null, ws, dead = 0, first = 1, seen = 0, wait; const now = () => performance.now(), end = v => { if (first) { first = 0; done(v); } };
+    const go = () => { clearTimeout(wait); if (dead) return; let w; try { w = ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/${code}`); } catch { return end(null); } seen = now(); w.onopen = () => { if (w !== ws) return; seen = now(); end(api); }; w.onmessage = e => { if (w !== ws) return; seen = now(); if (e.data === 'o') return; try { f && f(JSON.parse(e.data)); } catch {} }; w.onclose = () => { if (w === ws && !dead) wait = setTimeout(go, 700); }; };
+    const again = () => { const o = ws; ws = null; try { o && o.close(); } catch {} go(); };
+    // 生きているかを確かめる。ほかのアプリから戻ったときは、すぐつなぎ直す
+    const beat = setInterval(() => { if (dead) return clearInterval(beat); if (now() - seen > 6500) return again(); if (ws && ws.readyState === 1) ws.send('p'); }, 2000), back = () => { if (!dead && document.visibilityState === 'visible') again(); };
+    document.addEventListener('visibilitychange', back); addEventListener('online', back); setTimeout(() => { if (first) { api.close(); end(null); } }, 12000);
+    const api = { send: d => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(d)); }, on: g => f = g, close: () => { dead = 1; clearTimeout(wait); clearInterval(beat); document.removeEventListener('visibilitychange', back); removeEventListener('online', back); try { ws && ws.close(); } catch {} } }; go();
+  });
 }
 export class Net {
   constructor() { this.on = false; this.host = false; this.code = ''; this.me = {}; this.reset(); this.id = Math.random().toString(36).slice(2, 9); }
