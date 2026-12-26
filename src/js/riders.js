@@ -13,28 +13,22 @@ export class Rider extends Zombie { // 座る・立ってつかまる
     super.move(dt, t);
   }
 }
-const RED = [.40, .045, .035, 0], GRN = [.04, .20, .12, 0], CH = [.24, .245, .255, 0], DK = [.04, .04, .045, 0], CM = [.55, .50, .40, 0];
 export class Riders {
   constructor(R) { this.R = R; this.v = []; this.box = []; this.n = 0; }
   geos() { // 形は一度だけ作る。+z が前
-    if (this.g) return; const c = this.R.city, moto = tint => { const b = new Buf(); c.model('moto', 0, 0, Math.PI, tint, b); b.box(0, 1.03, .50, .15, .12, .03, 0, [1, .95, .80, 2]); return b; };
-    this.g = { m0: moto([.30, .03, .03]).geo(), m1: moto([.05, .08, .20]).geo(), m2: moto([.06, .06, .065]).geo() };
-    const b = new Buf(); c.model('moto', 0, 1.55, Math.PI, [.30, .03, .03], b); b.box(0, 1.03, 2.05, .17, .13, .03, 0, [1, .95, .80, 2]);
-    b.box(0, .50, -.75, 1.46, .10, 2.3, 0, [.20, .12, .07, 0]); b.box(0, .62, .62, .10, .10, .9, 0, CH); for (const s of [-1, 1]) { b.box(s * .72, .78, -.75, .05, .46, 2.3, 0, GRN); b.box(s * .75, .84, -.75, .02, .07, 2.3, 0, CM); b.box(s * .72, 1.03, -.75, .06, .04, 2.32, 0, CH); for (const z of [-1.86, -.75, .36]) b.cyl(s * .71, 1.0, z, .02, .02, 1.12, 6, CH); for (const z of [-.95]) { for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832; b.box(s * .84, .34 + Math.sin(a) * .29, z + Math.cos(a) * .29, .09, .10, .16, 0, DK); } b.cyl(s * .84, .34, z, .06, .06, .02, 6, CH); b.box(s * .84, .74, z, .20, .04, .80, 0, RED); } }
-    b.box(0, .80, .38, 1.44, .50, .05, 0, GRN); b.box(0, .84, .415, 1.40, .08, .02, 0, CM); b.box(0, .78, -1.88, 1.44, .46, .05, 0, GRN); b.box(0, 2.16, -.75, 1.66, .07, 2.6, 0, RED); b.box(0, 2.08, .56, 1.66, .14, .04, 0, CM); for (let i = 0; i < 8; i++) b.box(-.73 + i * .208, 1.97, .56, .17, .12, .02, 0, i % 2 ? RED : CM); b.box(0, .92, -.30, 1.30, .10, .40, 0, [.30, .035, .03, 0]);
-    this.g.tuk = b.geo();
+    if (this.g) return; const c = this.R.city; this.g = { m0: c.veh('moto', [.42, .022, .022]), m1: c.veh('moto', [.05, .10, .30]), m2: c.veh('moto', [.03, .03, .035]), tuk: c.veh('tuk', [.03, .20, .12]) };
     const k = new Buf(), O = [.13, .15, .075, 0]; k.box(0, .30, 0, .92, .50, .56, 0, O); k.box(0, .57, 0, .96, .06, .60, 0, [.10, .115, .06, 0]); for (const x of [-.34, .34]) k.box(x, .32, 0, .06, .54, .60, 0, [.20, .20, .19, 0]); k.box(0, .34, -.29, .34, .16, .02, 0, [.85, .62, .10, 2]); k.box(0, .34, .29, .34, .16, .02, 0, [.85, .62, .10, 2]); k.box(.62, .10, 0, .05, .20, .05, .3, [1, .30, .16, 2]); this.g.box = k.geo();
     this.flare = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, color: '#fff0d0', map: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), r = x.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.12, 'rgba(255,240,210,.55)'); r.addColorStop(.45, 'rgba(255,210,150,.12)'); r.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })() });
     this.fg = new T.PlaneGeometry(1, 1);
   }
-  mesh(k) { const m = new T.Mesh(this.g[k], this.R.city.mT); m.frustumCulled = false; m.rotation.order = 'YXZ'; this.R.W.scene.add(m); return m; }
+  mesh(k) { const m = new T.Mesh(this.g[k], k === 'box' ? this.R.city.mT : this.R.city.mV); m.frustumCulled = false; m.rotation.order = 'YXZ'; this.R.W.scene.add(m); return m; }
   glow(m, x, y, z, s, c) { const f = new T.Mesh(this.fg, c ? this.flare.clone() : this.flare); if (c) f.material.color.set(c); f.position.set(x, y, z); f.scale.setScalar(s); f.renderOrder = 6; m.add(f); return f; }
   start(list, boxes) { this.stop(); this.geos(); this.list = list.map(q => [...q]); const R = this.R, c = R.city; this.box = boxes.map(([s, k], i) => { const l = clamp(c.lane(s) + (i % 2 ? 1 : -1) * 2.35, -5.8, 5.8), m = this.mesh('box'), p = c.pos(s, l); m.position.copy(p); m.rotation.y = c.dir(s) + .3; m.visible = false; const f = this.glow(m, .62, .35, 0, 1.5, '#ff5a30'); return { i, s, l, k, m, f, p: p.clone().setY(.35) }; }); }
   stop() { for (const v of this.v) { v.r.forEach(q => q.a.free()); this.R.W.scene.remove(v.m); } this.v = []; for (const b of this.box) this.R.W.scene.remove(b.m); this.box = []; this.n = 0; S.moto(0); }
   // 乗り物を出す。type: 'm'=一人乗り 'M'=二人乗り 't'=トゥクトゥク
   async add(type, side) {
-    const R = this.R, W = R.W, id = R.id, no = this.n++, duo = R.net.on ? 1.35 : 1, tuk = type === 't', v = { id: 'v' + no, type, tuk, side, r: [], s: R.s - 58, l: clamp(side * 3, -5, 5), vs: 14, st: 'come', t: 0, hp: (tuk ? 24 : 7) * duo, need: 0, dl: 0, roll: 0, yaw: 0, ph: R.r(6), m: this.mesh(tuk ? 'tuk' : 'm' + no % 3) }; v.f = this.glow(v.m, 0, 1.03, tuk ? 2.12 : .56, 1.7); this.v.push(v);
-    const seats = tuk ? [['drive', 0, -.10, 1.42], ['stand', -.42, .55, -.35], ['stand', .40, .55, -.05], ['stand', .08, 2.20, -.2]] : type === 'M' ? [['drive', 0, -.10, -.13], ['back', 0, -.02, -.52]] : [['drive', 0, -.10, -.13]];
+    const R = this.R, W = R.W, id = R.id, no = this.n++, duo = R.net.on ? 1.35 : 1, tuk = type === 't', v = { id: 'v' + no, type, tuk, side, r: [], s: R.s - 58, l: clamp(side * 3, -5, 5), vs: 14, st: 'come', t: 0, hp: (tuk ? 24 : 7) * duo, need: 0, dl: 0, roll: 0, yaw: 0, ph: R.r(6), m: this.mesh(tuk ? 'tuk' : 'm' + no % 3) }; v.f = this.glow(v.m, 0, .985, tuk ? 2.27 : .72, 1.7); this.v.push(v);
+    const seats = tuk ? [['drive', 0, -.10, 1.44], ['stand', -.42, .55, -.35], ['stand', .40, .55, -.05], ['stand', .08, 2.27, -.5]] : type === 'M' ? [['drive', 0, -.10, -.10], ['back', 0, -.06, -.46]] : [['drive', 0, -.10, -.14]];
     await Promise.all(seats.map(async ([seat, x, y, z], i) => { const m = (no * 2 + i * 3) % 5, a = await W.actor(CR[m], { zombie: true }); if (id !== R.G.run || v.gone) return a.free(); await a.borrow('moves', 'Idle'); if (id !== R.G.run || v.gone) return a.free(); a.play('Idle', 0, 1.2); a.mix.update(rnd(2)); const q = new Rider(W, a, 'r'); Object.assign(q, { seat, off: new V3(x, y, z), float: true, style: 'reach', id: v.id + '.' + i, hp: (seat === 'drive' ? 3 : 2.2) * duo, mi: m, st: 'walk' }); a.own.uZ.value.z = .35; this.pose(v, q); v.r.push(q); }));
     v.ready = 1; if (v.dead) v.r.slice().forEach(q => this.off(v, q, new V3(0, .2, 1), 'body', 0)); return v;
   }

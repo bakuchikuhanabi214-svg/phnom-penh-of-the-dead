@@ -1,6 +1,6 @@
 // 逃走モード：トゥクトゥクの荷台から、追ってくる群れを突撃銃で撃つ。ワットプノン → ノロドム大通り → 独立記念塔
 import { T, V3, clamp, smooth, lerp, rnd } from './engine.js';
-import { City, HALF, Buf } from './city.js';
+import { City } from './city.js';
 import { Crowd } from './crowd.js';
 import { Zombie, Boss } from './actors.js';
 import { Mate, Tracer } from './mate.js';
@@ -17,25 +17,14 @@ const G0 = r => r.G.mag;
 export class Ride {
   constructor(o) { Object.assign(this, o); this.city = null; } // o: W,G,gore,arms,net,ui,say,damage,buzz,tx,prop,gait,win,seg
   async load(tick, st = 0) {
-    const W = this.W; if (this.city && this.city.st !== st) { this.city.free(); const c = new City(W, st); this.city = null; await c.load(tick); this.city = c; this.crowd.city = c; this.car.children[0].material = c.mT; }
+    const W = this.W; if (this.city && this.city.st !== st) { this.city.free(); const c = new City(W, st); this.city = null; await c.load(tick); this.city = c; this.crowd.city = c; this.car.children[0].material = c.mV; }
     if (!this.city) { const c = new City(W, st); await c.load(tick); this.city = c; this.rd = new Riders(this); this.crowd = new Crowd(W, c, 30); this.cabin(); this.tr = new Tracer(W); this.shade(); }
     const c = this.city; W.flat = 1; W.light0 = (p, out, g) => c.light(p, out, g); if (!this.crowd.t.length) await this.crowd.load(CR, tick); await Promise.all(FULL.concat('b_cook').map(n => W.load(n).then(tick)));
     W.scene.add(c.g); W.scene.add(this.car); W.scene.add(this.sh);
   }
   shade() { this.W.shT || this.W.actor; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), r = x.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,.8)'); r.addColorStop(.5, 'rgba(0,0,0,.4)'); r.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); this.sh = new T.InstancedMesh(new T.PlaneGeometry(1.5, 1.3).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), 110); this.sh.frustumCulled = false; this.sh.renderOrder = 5; }
-  // 荷台。+z が進む向き、座席から見えるのは後ろ（-z）側
-  cabin() {
-    const b = new Buf(), g = this.car = new T.Group(), red = [.36, .045, .035, 0], ch = [.20, .205, .215, 0], dk = [.05, .05, .055, 0], wd = [.20, .12, .07, 0], cr = [.55, .50, .40, 0], y0 = .62;
-    b.box(0, y0 - .04, -.35, 1.52, .08, 2.0, 0, wd); for (let i = -3; i <= 3; i++) b.box(i * .2, y0 + .005, -.35, .012, .01, 1.98, 0, dk);
-    b.box(0, .84, -1.30, 1.50, .42, .06, 0, red); b.box(0, .74, -1.335, 1.40, .10, .02, 0, cr); for (let i = 0; i < 7; i++) b.box(-.6 + i * .2, .90, -1.262, .17, .24, .035, 0, [.30, .035, .03, 0]); b.box(0, 1.075, -1.30, 1.56, .045, .11, 0, ch); for (const x of [-.45, 0, .45]) b.cyl(x, 1.08, -1.30, .013, .013, .13, 6, ch); b.box(0, 1.22, -1.30, 1.56, .035, .035, 0, ch);
-    for (const s of [-1, 1]) { b.box(s * .76, .78, -.35, .045, .32, 1.94, 0, red); b.box(s * .79, .84, -.35, .02, .05, 1.94, 0, cr); b.box(s * .76, .96, -.35, .06, .035, 1.96, 0, ch); b.box(s * .76, 1.22, -.62, .035, .035, 1.36, 0, ch); for (const z of [-1.30, .56]) b.cyl(s * .76, .60, z, .021, .021, 1.98, 8, ch); b.cyl(s * .76, .96, -.35, .013, .013, .26, 6, ch); b.box(s * .76, 2.56, -.37, .04, .04, 1.9, 0, ch); b.box(s * .70, .68, -1.345, .10, .08, .03, 0, [1, .10, .05, 2]); b.cyl(s * .82, .30, -.35, .02, .02, .01, 6, dk); }
-    b.box(0, 2.56, -1.30, 1.56, .04, .04, 0, ch); b.box(0, 2.56, .56, 1.56, .04, .04, 0, ch); b.box(0, 2.62, .12, 1.72, .05, 1.02, 0, red);
-    // 破れて垂れた幌
-    const st = (x, w, l, k) => { for (let i = 0; i < 4; i++) { const u = i / 4, v = (i + 1) / 4, p = (a, t) => [x + a * w * (1 - t * .75) + Math.sin(t * 3 + x * 9) * .03, 2.60 - t * l, -.38 - k * t * .25 - .02 * Math.sin(t * 6)]; b.quad(p(-.5, u), p(.5, u), p(.5, v), p(-.5, v), [0, 0, -1], [0, 0, 0, 0], i % 2 ? red : [.30, .04, .032, 0]); } }; st(-.62, .30, .46, 1); st(-.22, .18, .24, .6); st(.12, .22, .16, .8); st(.60, .34, .58, 1.2);
-    // 運転手側（振り向かないと見えない）
-    b.box(0, 1.0, .72, 1.2, .5, .08, 0, red); b.box(0, .8, 1.7, .32, .42, 1.3, 0, dk);
-    const m = new T.Mesh(b.geo(), this.city.mT); m.frustumCulled = false; g.add(m); g.rotation.order = 'YXZ';
-  }
+  // 自分が乗る荷台。+z が進む向き、座席から見えるのは後ろ（-z）側
+  cabin() { const g = this.car = new T.Group(), m = new T.Mesh(this.city.veh('tuk', [.36, .022, .022]), this.city.mV); m.position.z = .56; m.frustumCulled = false; g.add(m); g.rotation.order = 'YXZ'; }
   async start(id, live, seed = 7) { // 並びは乱数の種で決まるので、二人の画面で同じ敵が出る
     const W = this.W, c = this.city; this.id = id; this.rs = seed * 7919 % 2147483647 || 7; this.r = (a = 1, b = 0) => { this.rs = this.rs * 16807 % 2147483647; return b + (a - b) * this.rs / 2147483647; };
     Object.assign(this, { s: 6, v: 0, t: 0, z: [], cl: [], rag: [], n: 0, next: 14, big: null, w: 'ak', sp: null, am: RMAG, rk: [], bombs: [], bigs: c.st ? [720, 1400, 2080] : [640, 1420, c.sMon + 250], stall: c.st ? [470, 1230, 1850] : [430, 1090, 1700], jam: 0, side: c.side.map(q => [...q]).sort((p, q) => p[0] - q[0]), si: 0, boom: {}, end: 0, kills: 0, mag: RMAG, hl: 0, seat: this.net.on && !this.net.host ? .37 : this.net.on ? -.37 : 0, tell: {} }); this.G.mag = RMAG;
