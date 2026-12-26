@@ -4,7 +4,7 @@
 
 - `public/` ゲーム本体
 - `src/` 元のプログラム。`npx esbuild src/js/game.js --bundle --minify --format=esm --outfile=public/js/main.js` で1本にまとめる
-- `worker.js` ふたりプレイの中継（Cloudflare Workers + Durable Objects。何も保存しない）
+- `worker.js` ふたりプレイの中継と全国ランキング（Cloudflare Workers + Durable Objects。ランキングは端末ごとの乱数・名前・得点・日時だけを保存）
 
 `npx wrangler deploy` で公開。Cloudflare Pages では中継が動かないので Workers に置く。
 

@@ -23,6 +23,8 @@ export async function music(n, v = .5) {
 export function level(k) { k = curN === 'hunt' ? 0 : k * k * .42; if (!lay || Math.abs(k - want) < .02 && k) return; want = k; lay.gain.setTargetAtTime(k, ac.currentTime, k ? .7 : 1.6); }
 // 鳴り続ける音（エンジン）。k:大きさ r:高さ。0 で止める
 let lp; export async function engine(k, r = 1) { if (!ac) return; if (!lp) { if (!k) return; lp = { g: ac.createGain() }; lp.g.gain.value = 0; lp.g.connect(out); const b = await get('engine'); if (!b) return; lp.s = ac.createBufferSource(); lp.s.buffer = b; lp.s.loop = true; lp.s.loopStart = .05; lp.s.loopEnd = Math.min(2.03, b.duration); lp.s.connect(lp.g); lp.s.start(); } lp.g.gain.setTargetAtTime(k, ac.currentTime, .15); lp.s && lp.s.playbackRate.setTargetAtTime(r, ac.currentTime, .2); }
+// 無線の雑音。k:大きさ、0 で止める
+let hs; export function hiss(k) { if (!ac) return; if (!hs) { if (!k) return; const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (Math.random() < .002 ? 1 : .32); const s = ac.createBufferSource(), f = ac.createBiquadFilter(); hs = ac.createGain(); hs.gain.value = 0; s.buffer = b; s.loop = true; f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = .7; s.connect(f).connect(hs).connect(out); s.start(); } hs.gain.setTargetAtTime(k, ac.currentTime, .05); }
 export function duck(k) { mg && mg.gain.setTargetAtTime(k, ac.currentTime, .1); }
 export function mute(m) { muted = m; out && (out.gain.value = m ? 0 : 1); try { localStorage.setItem('ppd-mute', m ? '1' : '0'); } catch {} }
 export function hush(h) { ac && (h ? ac.suspend() : ac.resume()).catch(() => {}); }

@@ -4,11 +4,13 @@ import { Arms } from './arms.js';
 import { Gore, BLOOD } from './gore.js';
 import * as S from './audio.js';
 import { hurt, wipe, ready as lens } from './hurt.js';
-import { tx, setLang, apply } from './text.js';
+import { tx, setLang, apply, lang } from './text.js';
 import { Net } from './net.js';
 import { Mate } from './mate.js';
 import { Ride, RMAG, RNAMES } from './ride.js';
 import * as K from './perk.js';
+import * as R from './rank.js';
+import { LINES } from './story.js';
 
 const $ = s => document.querySelector(s), W = new World($('#cv')), gore = new Gore(W), arms = W.vm = new Arms(W);
 const MAXLIFE = 5, MAG = 8;
@@ -266,7 +268,7 @@ if (br > W.hfov * .46 && z.dist < 12) { off.push([bearing(p), z.dist, z.st === '
   if (G.boss && !G.boss.dead && G.boss.vis) { const p = G.boss.root.position, a = bearing(p); if (Math.abs(a) > W.hfov * .46) off.push([a, Math.hypot(p.x - P.x, p.z - P.z) * .6, 0]); } threat(off); S.level(G.boss ? 1 : danger);
   if (G.groan < 0 && near.length) { G.groan = rnd(1.6, 3.8); const z = near[rnd(near.length) | 0]; if (z.st !== 'still') cry('groan' + (rnd(4) | 0), z.root.position, .8, rnd(.72, 1.1)); }
   if ((beat -= dt) < 0) { beat = G.life <= 1 ? .62 : G.life <= 2 ? .85 : 1.2; if (G.life <= 2 || danger > .75) S.play('heart', G.life <= 2 ? .8 : .4); }
-  if ((amb -= dt) < 0) { amb = rnd(5, 12); S.play(['creak', 'far', 'drip', 'drip', 'metal'][rnd(5) | 0], rnd(.25, .6), rnd(-1, 1), rnd(.8, 1.15)); }
+  if (!G.quiet && (amb -= dt) < 0) { amb = rnd(5, 12); S.play(['creak', 'far', 'drip', 'drip', 'metal'][rnd(5) | 0], rnd(.25, .6), rnd(-1, 1), rnd(.8, 1.15)); }
   for (const h of G.civ) if (!h.dead && !h.safe && h.hunter && h.hunter.dead) rescue(h);
   for (const q of [...G.shots]) q.step(dt); for (const i of [...G.items]) i.step(dt); if (G.boss) bossStep(dt);
 };
@@ -306,7 +308,7 @@ async function boss(C) {
   net.hit('boss', 500); b.dead = 1; b.wk = 0; b.pose2 = null; b.float && (b.float = false); hud.bar.classList.remove('on'); [...G.shots].forEach(q => q.end()); G.z.forEach(z => !z.dead && kill(z, false, new V3(0, 0, 1))); S.music(null); 
   S.play(c.type === 'bride' ? 'wail' : 'roar', 1, 0, .7); if (b.knife) { W.scene.attach(b.knife); fling(b.knife, new V3(0, 0, 1)); b.knife = null; }
   for (let i = 0; i < 6; i++) { gore.spray(b.at(BONE[i % 5]), new V3(rnd(-1, 1), .5, 1), 30, 4, .045); gore.bits(b.at(BONE[i % 5]), new V3(rnd(-1, 1), .5, 1), 2); S.play('head', .7, rnd(-.4, .4), rnd(.7, 1)); b.hit = 1.2; W.shake = .4; b.hitDir *= -1; await wait(.24); }
-  W.torchK = 1; b.root.visible = true; if (!b.float) gore.sever(b, 'LeftForeArm', new V3(0, .3, 1)); b.collapse(new V3(rnd(-.6, .6), .3, -1.4), 'body', { tone: 1 }); await wait(1.5); live(id); gore.pool(b.at('Spine1'), 2.6); S.play('fall', 1, 0, .6); W.shake = 1; W.fx.burst(b.at('Hips'), new V3(0, 1, 0), 20, [.16, .012, .01], 2, 2, .7); await wait(2.2); await W.anim(1.8, t => a.own.uZ.value.y = t); a.free(); G.boss = null; core.visible = false; live(id);
+  W.torchK = 1; b.root.visible = true; if (!b.float) gore.sever(b, 'LeftForeArm', new V3(0, .3, 1)); b.collapse(new V3(rnd(-.6, .6), .3, -1.4), 'body', { tone: 1 }); await wait(1.5); live(id); if (LINES[G.ch].fin) { await radio(LINES[G.ch].fin); live(id); } gore.pool(b.at('Spine1'), 2.6); S.play('fall', 1, 0, .6); W.shake = 1; W.fx.burst(b.at('Hips'), new V3(0, 1, 0), 20, [.16, .012, .01], 2, 2, .7); await wait(2.2); await W.anim(1.8, t => a.own.uZ.value.y = t); a.free(); G.boss = null; core.visible = false; live(id);
 }
 function hold(b, k, s) { const h = b.B.RightHand; h.updateWorldMatrix(true, false); const w = new V3(); h.getWorldScale(w); h.add(k); k.scale.setScalar(1.25 / w.x * b.sc * s); const m = b.B.RightHandMiddle1; k.position.copy(m ? m.position : new V3()); k.quaternion.identity(); }
 function bossStep(dt) {
@@ -364,7 +366,7 @@ async function dress(C) {
   W.clearFlames(); (G.set || []).forEach(o => o.free()); G.set = []; const N = (await W.light(C.s)).nodes, x0 = C.s === 1 ? -.55 : C.s === 5 ? -.8 : N[0][0];
   for (const [k, x, n, d, r] of C.props) { const z = N[n][2] - d; if (k === 'tuk') { const g = prop(await tuk(1)); g.position.set(x0 + x, W.ground + g.h / 2 - .05, z); g.rotation.set(0, r, 0); W.ambient(C.s, g.position, g.own.uA.value, .8); G.set.push(g); W.flame(x0 + x, W.ground + .35, z, 1.7, 2.6); } else W.flame(x0 + x, W.ground, z, 1.1, 1.7); }
 }
-function cleanup() { G.down = 0; show('#pick', false); arms.rf = 0; if (ride) ride.stop(); W.light0 = null; W.flat = 0; if (G.mate) { G.mate.free(); G.mate = null; } wipe(); W.hitT = W.low1 = 0; G.dn = (G.dn || 0) + 1; [...G.z, ...G.civ].forEach(drop); G.z = []; G.civ = []; G.dead = []; gore.sweep(); W.torchK = 1; G.fire = 0; arms.rl = 0; S.level(0); threat([]); [...G.shots].forEach(q => q.end()); G.items.forEach(i => i.m.free()); G.items = []; if (G.boss) { G.boss.a.free(); G.boss = null; } core.visible = false; hud.bar.classList.remove('on'); W.tick.clear(); W.bob = W.roll = W.drop = W.tilt = 0; W.nxt = null; W.mv = 0; G.walking = 0; G.busy = 0; spin = 0; hud.rel.classList.remove('spin'); W.paused = 0; }
+function cleanup() { G.quiet = 0; S.hiss(0); show('#rad', false); (G.gh || []).forEach(z => z.a.free()); G.gh = []; G.down = 0; show('#pick', false); arms.rf = 0; if (ride) ride.stop(); W.light0 = null; W.flat = 0; if (G.mate) { G.mate.free(); G.mate = null; } wipe(); W.hitT = W.low1 = 0; G.dn = (G.dn || 0) + 1; [...G.z, ...G.civ].forEach(drop); G.z = []; G.civ = []; G.dead = []; gore.sweep(); W.torchK = 1; G.fire = 0; arms.rl = 0; S.level(0); threat([]); [...G.shots].forEach(q => q.end()); G.items.forEach(i => i.m.free()); G.items = []; if (G.boss) { G.boss.a.free(); G.boss = null; } core.visible = false; hud.bar.classList.remove('on'); W.tick.clear(); W.bob = W.roll = W.drop = W.tilt = 0; W.nxt = null; W.mv = 0; G.walking = 0; G.busy = 0; spin = 0; hud.rel.classList.remove('spin'); W.paused = 0; }
 const veil = async (on, s = .45) => { show('#veil', on); await new Promise(r => setTimeout(r, s * 1000)); };
 async function prepare(C) {
   G.C = C; W.ground = C.ground; const names = [...new Set([...C.z, C.h, C.civ, ...(C.boss ? [C.boss.m] : []), 'moves', 'arms', 'tuk'])], bar = $('#pb'); let n = 0; const tot = names.length + 2, tick = () => bar.style.width = ++n / tot * 100 + '%'; bar.style.width = '4%';
@@ -378,6 +380,29 @@ function seek(dt) { if (!G.on || G.hold || !W.cur) return; for (const z of G.z) 
 async function run(list, id, tag = 'x') { // 出現の台本を流し、全員たおすまで待つ
   let left = list.length; for (const [i, e] of list.entries()) W.wait(e[3]).then(async () => { if (id !== G.run) return; try { if (e[0] === 'blackout') await blackout(); else if (e[0] === 'civ') await civilian(e[1], e[2], tag + '.' + i); else if (make[e[0]] && e[0] !== 'helmet') item(e[0], e[1], e[2]); else for (let k = 0; ; k++) try { await spawn(e[0], e[1], e[2], e[4], { key: tag + '.' + i }); break; } catch (x) { if (x instanceof Stop || k > 2) throw x; await wait(.8); } } catch (x) { if (!(x instanceof Stop)) console.error(x); } left--; });
   await until(() => { seek(.08); return left <= 0 && !G.z.some(z => !z.dead) && !G.shots.length; });
+}
+// ---- 無線と、何も起きない時間 ----
+async function radio(list) {
+  for (const l of list) { const a = l[0] === 'a', s = l[lang() + 1], el = $('#rad'); $('#rn').textContent = a ? tx('sis') : ''; $('#rx').textContent = s; el.classList.toggle('me', !a); if (a) { S.play('click', .35, 0, .7); S.hiss(.05); } show('#rad', true); await wait(clamp(1.5 + s.length * (lang() ? .055 : .12), 2.4, 4.6)); show('#rad', false); if (a) { S.play('click', .25, 0, .9); S.hiss(0); } await wait(.55); }
+}
+const lamp = async (...k) => { for (const v of k) { W.torchK = v; S.play('click', .35); await wait(rnd(.05, .13)); } };
+// 襲ってこない人影。敵の数には入らない
+async function ghost(m, dist, ang, o = {}) {
+  const id = G.run, a = await W.actor(m, { zombie: true, gain: o.gain }); if (id !== G.run) { a.free(); throw new Stop(); } await gait(a, 'w'); if (id !== G.run) { a.free(); throw new Stop(); }
+  const z = new Zombie(W, a, 'w'), p = a.root.position; z.st = o.st || 'still'; a.play('Walk', 0, 1); a.mix.update(rnd(1)); a.now.timeScale = 0; { const rest = Object.values(a.B).filter(b => b.isBone).map(b => [b, b.quaternion.clone()]); a.pose = dt => { if (!z.rag) for (const [b, q] of rest) b.quaternion.copy(q); z.pose(dt); }; } // 止まった体は動きで上書きされないので、毎回もとの姿勢に戻す
+  p.set(W.pos.x - Math.sin(ang) * dist, W.ground, W.pos.z - Math.cos(ang) * dist); a.root.rotation.y = ang + (o.back ? Math.PI : 0); a.relight(); if (o.look) a.root.rotation.y = Math.atan2(W.pos.x - p.x, W.pos.z - p.z); z.free = () => { a.free(); G.gh = G.gh.filter(q => q !== z); }; G.gh.push(z); return z;
+}
+const steps = async (n, f, gap = .42) => { for (let i = 0; i < n; i++) { const [pan, v] = f(i / (n - 1)); S.play('step', v, pan, rnd(.62, .72)); await wait(gap); } };
+const seen = async (z, max) => { let t = 0, k = 0; await until(() => { t += .08; k = Math.abs(bearing(z.root.position)) < .22 ? k + .08 : 0; return t > max || !net.on && k > 1.1; }); };
+const SCARE = [
+  async C => { await lamp(.4, .9, 0); const z = await ghost(C.z[0], 7.5, 0, { back: 1 }); await wait(.8); await lamp(.2, 1); await seen(z, 4.5); await lamp(.6, .1, .8, 0); z.free(); await wait(.9); await lamp(.4, 1); await wait(1.4); await steps(6, t => [0, .35 + t * .9]); await wait(2); },
+  async C => { await lamp(.3, 0); const z = await ghost(C.z[1], 3.9, .1, { st: 'walk', gain: 1.9 }); await wait(.3); z.collapse(new V3(.2, 0, -.6), 'body', { tone: .4 }); await wait(1.4); gore.pool(z.at('Spine1'), 1.4); await lamp(.5, 0, 1); await seen(z, 5); await lamp(.3, 0); await wait(.8); z.free(); await lamp(.7, 0, 1); await wait(1.2); S.play('metal', .7, .8, .8); await wait(1.2); S.play('groan2', .7, -.7, .6); await wait(1.6); },
+  async C => { W.torchK = 0; const l = []; for (const [i, a] of [-.95, -.3, -.04, .24, .8, 3.1].entries()) l.push(await ghost(C.z[i % C.z.length], 6.5 + (i % 2) * 1.4, a, { look: 1 })); await wait(1); S.play('far', .5); await lamp(.3, 0, .7, 1); await wait(3.6); await lamp(.2, .8, 0); l.forEach(z => z.free()); await wait(1.7); await lamp(.5, .1, 1); await wait(2.2); },
+  async C => { await steps(9, t => [Math.sin(t * 6.3), .5 + .5 * t], .36); await wait(.9); await lamp(.3, 1, 0); await wait(1.5); const z = await ghost(C.z[2], 1.2, W.yaw, { look: 1, st: 'walk', gain: 1.5 }); z.style = 'hang'; z.tw = .12; z.jaw = .62; await wait(.7); W.torchK = 1; S.play('shriek', .9); W.shake = .5; buzz(60); await wait(.38); W.torchK = 0; z.free(); await wait(1.3); await lamp(.4, 0, 1); await wait(1.8); },
+  async C => { await lamp(.5, 0); const z = await ghost('b_bride', 10, 0, { back: 1 }); await wait(.8); await lamp(.3, 1); S.play('wail', .35, 0, .7); await seen(z, 5); const p = z.root.position, z0 = p.z; await W.anim(3.4, t => { p.z = z0 - t * 1.8; z.a.own.uZ.value.y = smooth(.25, 1, t); }); live(G.run); z.free(); await wait(1.8); },
+];
+async function calm(C, i, id) { // 静かになり、妹の声が届き、何かを見る
+  live(id); G.quiet = 1; S.music(null); S.level(0); await wait(1.6); const old = !net.on && (save.heard || 0) >> i & 1; if (!old) { await radio(LINES[i].mid); live(id); save.heard = (save.heard || 0) | 1 << i; store(); await wait(.8); } await SCARE[i](C); live(id); W.torchK = 1; G.quiet = 0; S.music('dread', .5);
 }
 // 章の途中で、強化を1つ選ぶ。二人のときは、それぞれが自分の分を選ぶ
 async function choose(id) {
@@ -393,14 +418,15 @@ async function supply(C, id) { for (let n = C.from + 1; n <= C.to && id === G.ru
 // 次の場所の画像がまだなら、止まって見えないように知らせる
 async function arrive(s, n) { let ok = 0, er, t = 0, c = 0; W.loadNode(s, n).then(() => ok = 1, e => { er = e; ok = 1; }); await until(() => { if (!ok && (t += .08) > .8 + c * 3) { c++; say(tx('lnode'), 3.2); } return ok; }); if (er) throw er; }
 async function chapter(i) {
-  const id = ++G.run; cleanup(); const C = CH[i]; G.ch = i; mode('story'); G.zi = 0; G.on = 0; G.hold = 1; G.st = { shots: 0, hits: 0, heads: 0, kills: 0, civ: 0, saved: 0, hurt: 0 }; K.set((save.b || {})[i] || K.given(i)); G.life = maxL(); G.lk = G.vk = 0; G.hs = -1; G.mag = magN(); G.shells = 0; G.inv = 0; G.C = C; ui();
+  const id = ++G.run; cleanup(); const C = CH[i]; G.ch = i; mode('story'); G.zi = 0; G.on = 0; G.hold = 1; G.st = { shots: 0, hits: 0, heads: 0, kills: 0, civ: 0, saved: 0, hurt: 0 }; K.set((save.b || {})[i] || K.given(i)); G.life = maxL(); G.lk = G.vk = G.ct = 0; G.hs = -1; G.mag = magN(); G.shells = 0; G.inv = 0; G.C = C; ui();
   document.body.className = 'play'; ['#title', '#res', '#over', '#pause', '#fin', '#fail'].forEach(s => show(s, false)); $('#cn').textContent = tx('ch', i + 1); $('#ct').textContent = tx('c' + i); $('#cs').textContent = tx('s' + i); $('#cc').textContent = C.time; show('#card'); S.music('dread', .5);
   const t0 = performance.now(); await prepare(C); live(id); await mateMake(); live(id); const left = 4200 - (performance.now() - t0); if (left > 0) await new Promise(r => setTimeout(r, left)); live(id);
   await sync(0); show('#card', false); show('#veil', false); G.on = 1; G.hold = 0; arms.away = 0; supply(C, id); if (i === 0) say(tx(matchMedia('(hover:none)').matches ? 'how' : 'howm'), 5); await wait(i ? 1 : 3.5);
   for (let n = C.from; n <= C.to; n++) {
     await sync(n + 1); live(id);
     if (n > C.from) { G.walking = 1; await wait(.8); await arrive(C.s, n); await W.walk(C.s, n, 3.1, () => S.play('step', .45, rnd(-.3, .3), rnd(.8, 1.05))); live(id); G.walking = 0; if (n < C.to) W.prefetch(C.s, n + 1);  [...G.items].forEach(q => { if (q.m.position.z > W.pos.z + 1) { G.items = G.items.filter(x => x !== q); q.m.free(); } }); [...G.dead].forEach(z => { if (z.root.position.z > W.pos.z + 5) drop(z); }); }
-    if (n === C.to) { await wait(.6); if (C.boss) await boss(C); else { S.music('hunt', .5); await run(more(C.last, i, 'L'), id, 'L'); S.music('dread', .5); await wait(1.5); } live(id); break; }
+    if (n === C.to) { await wait(.6); if (LINES[i].boss) { await radio(LINES[i].boss); live(id); } if (C.boss) await boss(C); else { S.music('hunt', .5); await run(more(C.last, i, 'L'), id, 'L'); S.music('dread', .5); await wait(1.5); } live(id); break; }
+    if (n === C.from + 3) await calm(C, i, id);
     await run(more(C.waves[n], i, n), id, String(n)); if (n === C.from + 1 || n === C.to - 1) { await wait(1); await choose(id); await wait(.6); } else await wait(rnd(.8, 1.8));
   }
   if (G.down) { G.down = 0; G.life = 1; W.drop = W.tilt = 0; } G.on = 0; await wait(.6); result(i);
@@ -409,8 +435,29 @@ function rank() { const s = G.st, a = s.shots ? s.hits / s.shots : 0, v = a * 45
 function result(i) {
   const s = G.st, last = i === CH.length - 1; save.open = Math.max(save.open, Math.min(CH.length - 1, i + 1)); if (!last) (save.b ||= {})[i + 1] = K.copy(); store(); $('#rk').textContent = rank(); $('#rt').textContent = tx('c' + i) + '　' + tx('clear');
   rows([['acc', s.shots ? Math.round(s.hits / s.shots * 100) + '%' : '0%'], ['heads', s.heads], ['saved', `${s.saved}/${s.civ}`]]);
+  scored('s' + i, s.kills * 100 + s.heads * 60 + s.saved * 800 + Math.round((s.shots ? Math.min(1, s.hits / s.shots) : 0) * 2000) + 3000 - s.hurt * 250 - G.ct * 1500, rank());
   $('#nx').textContent = tx(last ? 'dawn' : 'next'); $('#nx').onclick = () => { S.init(); if (last) return ending(); if (net.on) return launch('story', i + 1); G.credit = 2; go(i + 1); }; guest('#nx', !last); show('#res'); document.body.className = 'menu'; S.level(0); S.music(last ? 'dawn' : 'dread', .5); unlock();
 }
+// ---- 得点と全国ランキング ----
+const key = b => (net.on ? 'd' : '') + b; let sent = null;
+function scored(b, p, rk) {
+  p = Math.max(0, Math.round(p)); b = key(b); const o = (save.rec ||= {})[b], up = !o || p > o.p; if (up) save.rec[b] = { p, k: rk || o && o.k || '' }; store();
+  $('#sc').textContent = p.toLocaleString(); $('#sb').textContent = up ? tx('newbest') : tx('mybest') + ' ' + o.p.toLocaleString(); $('#sb').classList.toggle('up', up); sent = { b, p }; $('#rkw').hidden = !R.has(); $('#rkm').textContent = ''; $('#nmw').hidden = !!R.name(); $('#nm').value = R.name(); if (R.has() && R.name()) post();
+}
+const place = r => r.me ? tx('place', r.me.r.toLocaleString()).replace('{a}', r.all.toLocaleString()) : '';
+async function post(n) { const s = sent; if (!s) return; $('#nmb').disabled = true; $('#rkm').textContent = tx('sending'); const r = await R.send(s.b, s.p, n); $('#nmb').disabled = false; if (s !== sent) return; $('#rkm').textContent = r.e ? tx(r.e === 'name' ? 'badname' : 'nosend') : place(r); if (!r.e) $('#nmw').hidden = true; else if (r.e !== 'name') $('#nmw').hidden = false; }
+$('#nmb').onclick = () => { S.init(); post($('#nm').value); }; $('#nm').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.target.blur(); post(e.target.value); } };
+let bd = 's0', bq = 0; const TB = ['s0', 's1', 's2', 's3', 's4', 'r'];
+async function board(b) {
+  bd = b; const q = ++bq, duo = b[0] === 'd', c = duo ? b.slice(1) : b, L = $('#bl'); $('#bt1').setAttribute('aria-pressed', !duo); $('#bt2').setAttribute('aria-pressed', duo); [...$('#btb').children].forEach((e, i) => { e.setAttribute('aria-pressed', TB[i] === c); e.textContent = i < 5 ? '一二三四五'[i] : tx('mr'); if (lang() && i < 5) e.textContent = i + 1; });
+  $('#bh2').textContent = tx(c === 'r' ? 'rt' : 'c' + c[1]); L.replaceChildren(); $('#bm2').textContent = tx('sending'); const r = await R.top(b); if (q !== bq) return; if (r.e) { $('#bm2').textContent = tx('noboard'); return; }
+  $('#bm2').textContent = r.me ? place(r) : r.all ? tx('notyet') : tx('nobody'); const row = (i, n, p, me) => { const li = document.createElement('li'), a = document.createElement('b'), s = document.createElement('span'), d = document.createElement('em'); a.textContent = i; s.textContent = n; d.textContent = p.toLocaleString(); if (me) li.className = 'me'; li.append(a, s, d); return li; };
+  L.replaceChildren(...r.top.map((t, i) => row(i + 1, t.n, t.p, t.me)), ...(r.me && r.me.r > 20 ? [row(r.me.r, r.me.n, r.me.p, 1)] : [])); L.scrollTop = 0;
+}
+const openBoard = b => { S.init(); S.play('click', .6); show('#brd'); board(b); };
+$('#rb').hidden = !R.has(); $('#rb').onclick = () => openBoard(G.pm === 'ride' ? 'r' : 's' + (G.pick || 0)); $('#rbs').onclick = () => openBoard(sent ? sent.b : 's0'); $('#bx').onclick = () => show('#brd', false);
+[...$('#btb').children].forEach((e, i) => e.onclick = () => board((bd[0] === 'd' ? 'd' : '') + TB[i])); $('#bt1').onclick = () => board(bd.replace(/^d/, '')); $('#bt2').onclick = () => board('d' + bd.replace(/^d/, ''));
+$('#rnm').onclick = async () => { const n = prompt(tx('nameq'), R.name()); if (n === null) return; const r = await R.send(bd, undefined, n); if (r.e) $('#bm2').textContent = tx(r.e === 'name' ? 'badname' : 'nosend'); else board(bd); };
 async function ending() {
   ++G.run; [...G.dead, ...G.z].forEach(drop); show('#res', false); document.body.className = 'fin'; W.clearFlames(); gore.sweep(); arms.on = false; const A = CH[4].look, B = { gFog: [.50, .31, .25], gTint: [1.2, .98, .86], gP: [.85, .95, .0055, 0], gL: [1, 0, .5, .85] };
   W.tyaw = .12; W.tpitch = .06; W.turn = .5; W.anim(9, t => { const e = smooth(0, 1, t); look(Object.fromEntries(Object.keys(A).map(k => [k, A[k].map((v, i) => lerp(v, B[k][i], e))])), lerp(CH[4].torch, 0, e)); });
@@ -421,13 +468,13 @@ function fail() {
 }
 function retreat() { G.z.forEach(z => { if (!z.dead) { z.wind = 0; z.st === 'wind' && (z.st = 'walk'); z.cool = 1.8; const p = z.root.position, a = Math.atan2(p.x - W.pos.x, p.z - W.pos.z), d = Math.max(5.5, z.dist || 0); if (!z.prey) { p.x = clamp(W.pos.x + Math.sin(a) * d, W.pos.x - G.C.hw * 1.5, W.pos.x + G.C.hw * 1.5); p.z = W.pos.z + (Math.cos(a) < 0 ? -1 : 1) * Math.max(4.8, Math.abs(Math.cos(a)) * d); } } }); }
 $('#cy').onclick = () => { net.me.up = (net.me.up || 0) + 1; revive(); };
-function revive() { if (!$('#over').classList.contains('on')) return; G.dn++; G.credit--; G.down = 0; arms.away = 0; W.paused = 0; W.drop = W.tilt = 0; W.shake = W.kick = 0; W.pitch = W.tpitch = -.03; W.yaw = W.tyaw = G.mode === 'ride' ? ride.h : G.boss ? Math.atan2(-(G.boss.root.position.x - W.pos.x), -(G.boss.root.position.z - W.pos.z)) : 0; wipe(); G.life = maxL(); G.mag = magN(); G.inv = 2.5; [...G.shots].forEach(q => q.end()); G.mode === 'ride' ? ride.again() : retreat(); G.hold = 0; show('#over', false); document.body.className = 'play'; S.duck(1); ui(); lock(); }
+function revive() { if (!$('#over').classList.contains('on')) return; G.dn++; G.credit--; G.ct++; G.down = 0; arms.away = 0; W.paused = 0; W.drop = W.tilt = 0; W.shake = W.kick = 0; W.pitch = W.tpitch = -.03; W.yaw = W.tyaw = G.mode === 'ride' ? ride.h : G.boss ? Math.atan2(-(G.boss.root.position.x - W.pos.x), -(G.boss.root.position.z - W.pos.z)) : 0; wipe(); G.life = maxL(); G.mag = magN(); G.inv = 2.5; [...G.shots].forEach(q => q.end()); G.mode === 'ride' ? ride.again() : retreat(); G.hold = 0; show('#over', false); document.body.className = 'play'; S.duck(1); ui(); lock(); }
 const go = async i => { try { await chapter(i); } catch (e) { if (e instanceof Stop) return; console.error(e); $('#rf').onclick = () => { S.init(); go(i); }; show('#card', false); show('#fail'); document.body.className = 'menu'; } };
 // ---- 逃走モード ----
 const mode = m => { G.mode = m; document.documentElement.dataset.mode = m; };
 ride = new Ride({ W, G, gore, arms, net, ui, say, damage, buzz, tx, prop, gait, seg, probe, hud: { bar: hud.bar, bh: $('#bh'), rel: hud.rel, dist: $('#di'), dt: $('#dt') }, win: () => rideEnd() });
 async function rideRun() {
-  const id = ++G.run; cleanup(); G.on = 0; G.hold = 1; mode('ride'); G.st = { shots: 0, hits: 0, heads: 0, kills: 0, civ: 0, saved: 0, hurt: 0 }; G.mag = RMAG; G.shells = 0; G.inv = 0; G.life = MAXLIFE; ui();
+  const id = ++G.run; cleanup(); G.on = 0; G.hold = 1; mode('ride'); G.st = { shots: 0, hits: 0, heads: 0, kills: 0, civ: 0, saved: 0, hurt: 0 }; G.mag = RMAG; G.shells = 0; G.inv = 0; G.ct = 0; G.life = MAXLIFE; ui();
   document.body.className = 'play'; ['#title', '#res', '#over', '#pause', '#fin', '#fail', '#lobby'].forEach(s => show(s, false)); $('#cn').textContent = tx('mr'); $('#ct').textContent = tx('rt'); $('#cs').textContent = tx('rs'); $('#cc').textContent = '05:10'; show('#card'); S.music('dread', .4);
   const t0 = performance.now(), bar = $('#pb'); let n = 0; const tick = () => bar.style.width = Math.min(100, ++n / 20 * 100) + '%'; bar.style.width = '3%'; await new Promise(r => setTimeout(r, 1200)); live(id); W.forget(RNAMES); if (W.cur) W.cur.g.visible = false;
   await ride.load(tick); live(id); await arms.load(); live(id); G.C = { hw: 7, z: [], s: 0 }; await ride.start(id, live, net.on ? net.start0 || 7 : 1 + Math.random() * 9999 | 0); live(id); arms.on = true; arms.drop = 1; arms.away = 0; arms.sg = false; arms.rf = 1;
@@ -435,7 +482,8 @@ async function rideRun() {
   const warm = []; for (const m of ['cr_m10', 'z_m10', 'z_f02', 'z_nurse', 'b_cook']) { const a = await W.actor(m, { zombie: true }); a.root.position.set(W.pos.x - Math.sin(ride.h) * 6, 0, W.pos.z - Math.cos(ride.h) * 6); warm.push(a); } gore.decal(new V3(W.pos.x, .02, W.pos.z - 3), UPV, 1, 0); gore.bits(new V3(W.pos.x, 1, W.pos.z - 3), UPV, 3); lens(); arms.guns.forEach(g => g.visible = true); W.scene.updateMatrixWorld(true); W.draw(); warm.forEach(a => a.free()); gore.sweep(); live(id); bar.style.width = '100%';
   const left = 3600 - (performance.now() - t0); if (left > 0) await new Promise(r => setTimeout(r, left)); live(id); net.me.s = 6; await sync(0); show('#card', false); show('#veil', false); G.on = 1; G.hold = 0; S.music('hunt', .5); say(tx(G.soft ? 'rh' : 'rhm'), 4.5);
 }
-async function rideEnd() { const id = G.run; S.music('dread', .5); try { await wait(2.6); } catch { return; } if (id !== G.run || !G.on) return; G.on = 0; G.down = 0; S.engine(0); const s = G.st; save.ride = Math.max(save.ride || 0, s.kills); store(); $('#rk').textContent = rank(); $('#rt').textContent = tx('rc'); rows([['kills', s.kills], ['acc', (s.shots ? Math.round(s.hits / s.shots * 100) : 0) + '%'], ['heads', s.heads], ['most', save.ride]]); $('#nx').textContent = tx('quit'); $('#nx').onclick = () => title(); guest('#nx', 0); show('#res'); document.body.className = 'menu'; S.level(0); unlock(); }
+async function rideEnd() { const id = G.run; S.music('dread', .5); try { await wait(2.6); } catch { return; } if (id !== G.run || !G.on) return; rideDone(true); }
+function rideDone(ok) { const run = Math.min(2580, Math.round(ride.s || 0)); show('#over', false); clearInterval(G.ov); G.on = 0; G.hold = 1; W.paused = 0; G.down = 0; S.engine(0); const s = G.st; save.ride = Math.max(save.ride || 0, s.kills); store(); $('#rk').textContent = rank(); $('#rt').textContent = tx(ok ? 'rc' : 'rx'); rows([['ran', run.toLocaleString() + ' m'], ['kills', s.kills], ['acc', (s.shots ? Math.round(s.hits / s.shots * 100) : 0) + '%'], ['heads', s.heads], ['most', save.ride]]); scored('r', run * 2 + s.kills * 30 + s.heads * 20 + (ok ? 4000 : 0) - G.ct * 1000, rank()); $('#nx').textContent = tx('quit'); $('#nx').onclick = () => title(); guest('#nx', 0); show('#res'); document.body.className = 'menu'; S.level(0); unlock(); }
 const rows = l => $('#rl').replaceChildren(...l.map(([k, v]) => { const d = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = tx(k); b.textContent = v; d.append(a, b); return d; }));
 const guard = async f => { try { await f(); } catch (e) { if (e instanceof Stop) return; console.error(e); $('#rf').onclick = () => { S.init(); guard(f); }; show('#card', false); show('#fail'); document.body.className = 'menu'; } };
 // ---- ふたり：始めるのは部屋を作った側 ----
@@ -466,7 +514,7 @@ addEventListener('pointerdown', () => S.init(), { once: true, capture: true });
 // ---- タイトル ----
 async function title() {
   const id = ++G.run; cleanup(); unlock(); G.on = 0; G.hold = 1; W.turn = 0; arms.on = false; mode('title'); G.mh = ''; $('#mate').classList.remove('on'); net.reset('t'); net.me = {}; ['#res', '#over', '#pause', '#fin', '#card', '#fail'].forEach(s => show(s, false)); document.body.className = 'menu'; show('#title'); paint(); S.duck(1); S.music('dread', .5);
-  document.querySelectorAll('#chs button').forEach((b, i) => { b.disabled = i > save.open; b.setAttribute('aria-label', tx('c' + i)); b.setAttribute('aria-pressed', i === G.pick); });
+  document.querySelectorAll('#chs button').forEach((b, i) => { b.disabled = i > save.open; b.setAttribute('aria-label', tx('c' + i)); b.setAttribute('aria-pressed', i === G.pick); const r = (save.rec || {})['s' + i]; b.dataset.k = r ? r.k : ''; });
   const C = CH[0]; G.C = C; W.ground = 0; try {
     await W.setNode(4, 1); live(id); W.clearFlames(); (G.set || []).forEach(o => o.free()); G.set = []; W.yaw = W.tyaw = 0; W.pitch = W.tpitch = .06; look({ ...C.look, gL: [.62, 0, 1, .66] }, 1.9); show('#veil', false); W.fetchNode(4, 0).catch(() => {});
     const a = await W.actor('z_m14', { zombie: true }); if (id !== G.run) return a.free(); await gait(a, 'w'); if (id !== G.run) return a.free(); a.play('Walk', 0, .5); const z = new Zombie(W, a, 'w'); z.st = 'still'; a.root.position.set(W.pos.x + .1, 0, W.pos.z - 5.2); a.root.rotation.y = 2.6; a.own.uZ.value.z = .6; G.z.push(z);
@@ -477,6 +525,7 @@ G.pick = save.open;
 document.querySelectorAll('#chs button').forEach((b, i) => b.onclick = () => { G.pick = i; document.querySelectorAll('#chs button').forEach((c, j) => c.setAttribute('aria-pressed', j === i)); S.init(); S.play('click', .6); });
 $('#go').onclick = () => { S.init(); if (net.on && (!net.host || !net.live)) { show('#lobby'); return lobby(); } S.play('sting', .6); launch(G.pm || 'story', G.pick); };
 document.querySelectorAll('[data-home]').forEach(b => b.onclick = () => title());
+$('#oq').onclick = () => G.mode === 'ride' ? rideDone(false) : title();
 $('#retry').onclick = () => launch(G.mode, G.ch);
 const pause = on => { if (on && (!G.on || G.hold)) return; W.paused = on ? 1 : 0; G.hold = on ? 1 : 0; if (G.mode === 'ride') S.engine(on ? 0 : .2); $('#retry').hidden = net.on && !net.host; G.fire = 0; show('#pause', on); document.body.className = on ? 'menu' : 'play'; S.duck(on ? .25 : 1); on ? unlock() : lock(); };
 $('#bp').onclick = () => pause(true); $('#rs').onclick = () => pause(false);
