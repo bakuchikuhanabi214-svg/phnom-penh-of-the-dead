@@ -35,6 +35,22 @@ function rifle() { // 木製の握りと弾倉が曲がった突撃銃
   { const t = new T.Mesh(new T.TorusGeometry(.021, .0028, 6, 16, Math.PI).rotateY(Math.PI / 2).rotateX(Math.PI), k); t.position.set(0, .022, -.028); g.add(t); box(g, b, 0, .014, -.026, .005, .018, .004, -.25); }
   cyl(g, k, .026, .044, -.36, .012, .07); const l = new T.Mesh(new T.CircleGeometry(.0095, 16).rotateY(Math.PI), new T.MeshBasicMaterial({ color: '#fff6dc' })); l.position.set(.026, .044, -.3962); g.add(l); g.muz = new V3(0, .052, -.76); return g;
 }
+function lmg() { // 弾帯の機関銃
+  const g = new T.Group(), s = m('#17191a', .42, .7), k = m('#0b0b0c', .8, .1), b = m('#8a6a2c', .32, .8), o = m('#2a3020', .7, .1), bolt = new T.Group();
+  bar(g, s, .046, .070, -.225, .110, .050, .005); bar(g, s, .050, .016, -.21, .07, .092, .004); cyl(g, s, 0, .056, -.50, .0115, .52); for (let i = 0; i < 9; i++) cyl(g, k, 0, .056, -.27 - i * .030, .0185, .010); cyl(g, k, 0, .056, -.775, .0145, .055); box(g, s, 0, .086, -.64, .008, .040, .016); cyl(g, s, 0, .022, -.44, .0085, .26);
+  for (const x of [-1, 1]) { const l = cyl(g, s, x * .016, .020, -.60, .005, .26); l.rotation.y = x * .03; } box(g, k, 0, .122, -.13, .014, .014, .13); box(g, s, 0, .108, -.075, .010, .030, .012); box(g, s, 0, .108, -.185, .010, .030, .012); bar(g, k, .050, .030, -.40, -.235, .018, .010);
+  box(g, o, -.052, -.002, -.125, .046, .074, .090); box(g, k, -.052, .037, -.125, .048, .005, .092); for (let i = 0; i < 6; i++) { const c = cyl(g, b, -.046 + i * .0052, .044 + Math.sin(i * .5) * .008, -.125, .0032, .040, 8); c.rotation.y = .06; } box(bolt, s, .031, .050, -.03, .016, .012, .014); g.add(bolt); g.slide = bolt;
+  side(g, k, [[-.004, .018], [.002, -.044], [.010, -.066], [.040, -.070], [.042, -.058], [.034, .000], [.036, .018]], .030, .006); side(g, k, [[.105, .080], [.105, .022], [.170, .004], [.300, -.052], [.318, -.050], [.322, .070], [.306, .076]], .040, .008); { const t = new T.Mesh(new T.TorusGeometry(.021, .0028, 6, 16, Math.PI).rotateY(Math.PI / 2).rotateX(Math.PI), k); t.position.set(0, .014, -.028); g.add(t); }
+  cyl(g, k, .034, .040, -.30, .012, .07); const l = new T.Mesh(new T.CircleGeometry(.0095, 16).rotateY(Math.PI), new T.MeshBasicMaterial({ color: '#fff6dc' })); l.position.set(.034, .040, -.3362); g.add(l); g.scale.setScalar(.86); g.muz = new V3(0, .056, -.83); return g;
+}
+function launcher() { // 肩にかつぐ擲弾筒
+  const g = new T.Group(), s = m('#20241a', .5, .45), w = m('#4a2614', .55, 0), k = m('#0c0c0d', .8, .1), o = m('#39421f', .55, .25), h = new T.Group();
+  cyl(g, s, 0, .062, -.16, .0205, .86, 18); cyl(g, w, 0, .062, -.13, .0285, .27, 16); for (const z of [-.262, .002]) cyl(g, k, 0, .062, z, .0300, .014, 16); cyl(g, s, 0, .062, .30, .036, .10, 16, .0205); cyl(g, k, 0, .062, -.582, .0235, .022, 16);
+  cyl(h, o, 0, .062, -.655, .030, .10, 18, .013); cyl(h, o, 0, .062, -.735, .0385, .06, 18, .030); cyl(h, o, 0, .062, -.815, .010, .10, 18, .0385); cyl(h, m('#8c8f90', .3, .9), 0, .062, -.875, .005, .03, 10); cyl(h, m('#b89a2a', .5, .2), 0, .062, -.768, .0392, .008, 18); g.add(h); g.head = h; g.slide = new T.Group(); g.add(g.slide);
+  side(g, w, [[-.004, .040], [.002, -.044], [.010, -.066], [.040, -.070], [.042, -.058], [.032, .000], [.034, .040]], .028, .006); side(g, w, [[-.215, .040], [-.205, -.012], [-.240, -.014], [-.250, .040]], .026, .005); box(g, k, 0, .036, -.01, .020, .024, .09); box(g, s, 0, .108, -.20, .008, .054, .010); box(g, s, 0, .104, -.40, .008, .046, .010); { const t = new T.Mesh(new T.TorusGeometry(.021, .0028, 6, 16, Math.PI).rotateY(Math.PI / 2).rotateX(Math.PI), k); t.position.set(0, .022, -.028); g.add(t); }
+  cyl(g, k, .036, .044, -.33, .012, .07); const l = new T.Mesh(new T.CircleGeometry(.0095, 16).rotateY(Math.PI), new T.MeshBasicMaterial({ color: '#fff6dc' })); l.position.set(.036, .044, -.3662); g.add(l); g.muz = new V3(0, .062, -.66); return g;
+}
+export { launcher };
 const Q = new T.Quaternion(), IQ = new T.Quaternion();
 export { rifle };
 export class Arms {
@@ -42,7 +58,7 @@ export class Arms {
     this.W = W; this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(52, 1, .02, 10); this.t = this.kick = this.rl = this.pump = this.fl = 0; this.on = false; this.lag = { x: 0, y: 0 }; this.ly = W.yaw; this.lp = W.pitch; this.drop = 1;
     this.amb = [0,1,2,3,4,5].map(() => new V3(.2, .2, .2));
     this.own = { uA: { value: this.amb }, uZ: { value: new T.Vector4() }, uGlow: { value: new V3() }, gFire: { value: [new T.Vector4(0,0,0,0), new T.Vector4(0,0,0,0)] }, gFog: { value: new V3() }, gAim: { value: new T.Vector4() }, gL: { value: new T.Vector4(.3, 0, 1, 1) } };
-    this.guns = [pistol(), shotgun(), rifle()]; this.guns.forEach((g, i) => { W.patch(g, this.own, false); g.visible = !i; this.scene.add(g); });
+    this.guns = [pistol(), shotgun(), rifle(), lmg(), launcher()]; this.guns.forEach((g, i) => { W.patch(g, this.own, false); g.visible = !i; this.scene.add(g); });
     this.flash = new T.Mesh(new T.PlaneGeometry(.34, .34), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { k: { value: 0 }, s: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: 'varying vec2 u;uniform float k,s;void main(){float r=length(u)*2.,a=atan(u.y,u.x)+s;float st=.45+.55*pow(abs(cos(a*2.5)),5.);float f=exp(-r*r*26.)*1.6+smoothstep(st,0.,r)*.75;gl_FragColor=vec4(mix(vec3(1.,.42,.08),vec3(1.,.93,.75),smoothstep(.1,.8,f))*f*k,1.);}' })); this.scene.add(this.flash);
   }
@@ -63,7 +79,7 @@ export class Arms {
   roll(n, k, ang) { const b = this.b, a = b.at(n, new V3()), c = b.at(k, new V3()).sub(a).normalize(), o = b.B[n], P = new T.Quaternion(); o.parent.getWorldQuaternion(P); Q.setFromAxisAngle(c, ang); o.quaternion.premultiply(P).premultiply(Q).premultiply(P.invert()); o.updateWorldMatrix(false, true); }
   shot(sg) { this.kick = this.rf ? Math.min(1.7, this.kick + .75) : sg ? 1.7 : 1; this.fl = 1; this.flash.material.uniforms.s.value = rnd(6); if (sg) this.pump = 1; else this.sl = 1; }
   step(dt) {
-    if (!this.b || !this.on) return; const W = this.W, b = this.b, rf = this.rf, sg = this.sg || rf, g = this.guns[rf ? 2 : sg ? 1 : 0]; this.guns.forEach(x => x.visible = x === g); this.t += dt;
+    if (!this.b || !this.on) return; const W = this.W, b = this.b, rf = this.rf, sg = this.sg || rf, g = this.guns[rf ? this.wp || 2 : sg ? 1 : 0]; this.guns.forEach(x => x.visible = x === g); this.t += dt;
     this.kick *= Math.exp(-dt * 13); this.fl *= Math.exp(-dt * 34); this.sl = (this.sl || 0) * Math.exp(-dt * 22); this.pump = Math.max(0, this.pump - dt * 1.7);
     const dy = W.yaw - this.ly, dp = W.pitch - this.lp; this.ly = W.yaw; this.lp = W.pitch; const e = Math.exp(-dt * 9); this.lag.x = clamp((this.lag.x + dy * .35) * e, -.09, .09); this.lag.y = clamp((this.lag.y - dp * .35) * e, -.07, .07);
     const S = Math.sin, t = this.t, wk = W.nxt ? 1 : 0; this.wk = lerp(this.wk || 0, wk, 1 - Math.exp(-dt * 6)); this.drop = lerp(this.drop, this.away ? 1 : 0, 1 - Math.exp(-dt * 8));

@@ -115,8 +115,8 @@ async function tuk(burnt) { const g = (await W.load('tuk')).scene.clone(); g.tra
 const hud = { life: $('#life'), mag: $('#mag'), say: $('#say'), rel: $('#rel'), bar: $('#boss') };
 const story = () => G.mode !== 'ride', maxL = () => story() ? K.life() : MAXLIFE, magN = () => story() ? K.mag() : RMAG;
 function ui() {
-  if (hud.life.children.length !== maxL()) hud.life.innerHTML = '<i></i>'.repeat(maxL()); [...hud.life.children].forEach((e, i) => e.classList.toggle('on', i < G.life)); hud.mag.textContent = G.shells || G.mag; $('#mt').textContent = G.shells ? tx('shotgun') : '';
-  hud.rel.classList.toggle('need', !G.shells && G.mag === 0); W.low1 = G.on ? clamp((3 - G.life) / 3, 0, 1) : 0; arms.sg = G.shells > 0 && G.mode !== 'ride';
+  if (hud.life.children.length !== maxL()) hud.life.innerHTML = '<i></i>'.repeat(maxL()); [...hud.life.children].forEach((e, i) => e.classList.toggle('on', i < G.life)); hud.mag.textContent = G.shells || G.mag; $('#mt').textContent = G.shells ? tx('shotgun') : G.mode === 'ride' && ride.w && ride.w !== 'ak' ? tx('w_' + ride.w) : ''; $('#qt').classList.toggle('has', G.mode === 'ride' && !!ride.sp);
+  hud.rel.classList.toggle('need', !G.shells && G.mag === 0); W.low1 = G.on ? clamp((3 - G.life) / 3, 0, 1) : 0; if (G.mode !== 'ride') arms.sg = G.shells > 0;
 }
 let sayT; function say(text, s = 2.8) { clearTimeout(sayT); hud.say.textContent = text; void hud.say.offsetWidth; hud.say.classList.add('on'); sayT = setTimeout(() => hud.say.classList.remove('on'), s * 1000); }
 const show = (id, on = true) => $(id).classList.toggle('on', on);
@@ -283,7 +283,8 @@ function threat(l) {
   l.sort((a, b) => a[1] - b[1]); [...thr.children].forEach((e, i) => { const t = l[i]; if (!t) { e.style.opacity = 0; return; } e.style.opacity = clamp(1.25 - t[1] / 12, .35, 1) * (t[2] ? .6 + .4 * Math.sin(W.time * 26) : 1); e.style.transform = `rotate(${-t[0] * 57.3}deg) scale(${t[1] < 4 ? 1.12 : 1})`; });
   const bk = l.some(t => Math.abs(t[0]) > 2.1); $('#bk').classList.toggle('on', bk); $('#qt').classList.toggle('need', l.length > 0); G.off = l;
 }
-let spin = 0; function about() { // すばやく振り向く。いちばん近い、見えない敵のほうへ
+let spin = 0; function about() { // すばやく振り向く。いちばん近い、見えない敵のほうへ（逃走では武器の持ち替え）
+  if (G.mode === 'ride') return ride.swap();
   if (!G.on || G.hold || spin || G.mode === 'ride' || G.down) return; const a = G.off && G.off[0] ? G.off[0][0] : Math.PI; spin = 1; let u = 0; S.play('whoosh', .25); W.anim(.26, t => { const e = smooth(0, 1, t); W.tyaw += a * (e - u); u = e; if (t === 1) spin = 0; }); W.anim(.26, t => { W.tpitch *= .9; });
 }
 const hq = new T.Quaternion(), hq2 = new T.Quaternion();
@@ -447,15 +448,15 @@ function scored(b, p, rk) {
 const place = r => r.me ? tx('place', r.me.r.toLocaleString()).replace('{a}', r.all.toLocaleString()) : '';
 async function post(n) { const s = sent; if (!s) return; $('#nmb').disabled = true; $('#rkm').textContent = tx('sending'); const r = await R.send(s.b, s.p, n); $('#nmb').disabled = false; if (s !== sent) return; $('#rkm').textContent = r.e ? tx(r.e === 'name' ? 'badname' : 'nosend') : place(r); if (!r.e) $('#nmw').hidden = true; else if (r.e !== 'name') $('#nmw').hidden = false; }
 $('#nmb').onclick = () => { S.init(); post($('#nm').value); }; $('#nm').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) { e.target.blur(); post(e.target.value); } };
-let bd = 's0', bq = 0; const TB = ['s0', 's1', 's2', 's3', 's4', 'r'];
+let bd = 's0', bq = 0; const TB = ['s0', 's1', 's2', 's3', 's4', 'r', 'r1'];
 async function board(b) {
-  bd = b; const q = ++bq, duo = b[0] === 'd', c = duo ? b.slice(1) : b, L = $('#bl'); $('#bt1').setAttribute('aria-pressed', !duo); $('#bt2').setAttribute('aria-pressed', duo); [...$('#btb').children].forEach((e, i) => { e.setAttribute('aria-pressed', TB[i] === c); e.textContent = i < 5 ? '一二三四五'[i] : tx('mr'); if (lang() && i < 5) e.textContent = i + 1; });
-  $('#bh2').textContent = tx(c === 'r' ? 'rt' : 'c' + c[1]); L.replaceChildren(); $('#bm2').textContent = tx('sending'); const r = await R.top(b); if (q !== bq) return; if (r.e) { $('#bm2').textContent = tx('noboard'); return; }
+  bd = b; const q = ++bq, duo = b[0] === 'd', c = duo ? b.slice(1) : b, L = $('#bl'); $('#bt1').setAttribute('aria-pressed', !duo); $('#bt2').setAttribute('aria-pressed', duo); [...$('#btb').children].forEach((e, i) => { e.setAttribute('aria-pressed', TB[i] === c); e.textContent = i < 5 ? '一二三四五'[i] : tx(i > 5 ? 'rb1' : 'rb0'); if (lang() && i < 5) e.textContent = i + 1; });
+  $('#bh2').textContent = tx(c === 'r' ? 'rt0' : c === 'r1' ? 'rt1' : 'c' + c[1]); L.replaceChildren(); $('#bm2').textContent = tx('sending'); const r = await R.top(b); if (q !== bq) return; if (r.e) { $('#bm2').textContent = tx('noboard'); return; }
   $('#bm2').textContent = r.me ? place(r) : r.all ? tx('notyet') : tx('nobody'); const row = (i, n, p, me) => { const li = document.createElement('li'), a = document.createElement('b'), s = document.createElement('span'), d = document.createElement('em'); a.textContent = i; s.textContent = n; d.textContent = p.toLocaleString(); if (me) li.className = 'me'; li.append(a, s, d); return li; };
   L.replaceChildren(...r.top.map((t, i) => row(i + 1, t.n, t.p, t.me)), ...(r.me && r.me.r > 20 ? [row(r.me.r, r.me.n, r.me.p, 1)] : [])); L.scrollTop = 0;
 }
 const openBoard = b => { S.init(); S.play('click', .6); show('#brd'); board(b); };
-$('#rb').hidden = !R.has(); $('#rb').onclick = () => openBoard(G.pm === 'ride' ? 'r' : 's' + (G.pick || 0)); $('#rbs').onclick = () => openBoard(sent ? sent.b : 's0'); $('#bx').onclick = () => show('#brd', false);
+$('#rb').hidden = !R.has(); $('#rb').onclick = () => openBoard(G.pm === 'ride' ? (G.rs ? 'r1' : 'r') : 's' + (G.pick || 0)); $('#rbs').onclick = () => openBoard(sent ? sent.b : 's0'); $('#bx').onclick = () => show('#brd', false);
 [...$('#btb').children].forEach((e, i) => e.onclick = () => board((bd[0] === 'd' ? 'd' : '') + TB[i])); $('#bt1').onclick = () => board(bd.replace(/^d/, '')); $('#bt2').onclick = () => board('d' + bd.replace(/^d/, ''));
 $('#rnm').onclick = async () => { const n = prompt(tx('nameq'), R.name()); if (n === null) return; const r = await R.send(bd, undefined, n); if (r.e) $('#bm2').textContent = tx(r.e === 'name' ? 'badname' : 'nosend'); else board(bd); };
 async function ending() {
@@ -475,27 +476,27 @@ const mode = m => { G.mode = m; document.documentElement.dataset.mode = m; };
 ride = new Ride({ W, G, gore, arms, net, ui, say, damage, buzz, tx, prop, gait, seg, probe, hud: { bar: hud.bar, bh: $('#bh'), rel: hud.rel, dist: $('#di'), dt: $('#dt') }, win: () => rideEnd() });
 async function rideRun() {
   const id = ++G.run; cleanup(); G.on = 0; G.hold = 1; mode('ride'); G.st = { shots: 0, hits: 0, heads: 0, kills: 0, civ: 0, saved: 0, hurt: 0 }; G.mag = RMAG; G.shells = 0; G.inv = 0; G.ct = 0; G.life = MAXLIFE; ui();
-  document.body.className = 'play'; ['#title', '#res', '#over', '#pause', '#fin', '#fail', '#lobby'].forEach(s => show(s, false)); $('#cn').textContent = tx('mr'); $('#ct').textContent = tx('rt'); $('#cs').textContent = tx('rs'); $('#cc').textContent = '05:10'; show('#card'); S.music('dread', .4);
+  document.body.className = 'play'; ['#title', '#res', '#over', '#pause', '#fin', '#fail', '#lobby'].forEach(s => show(s, false)); $('#cn').textContent = tx('mr'); $('#ct').textContent = tx('rt' + G.rs); $('#cs').textContent = tx('rs' + G.rs); $('#cc').textContent = '05:10'; show('#card'); S.music('dread', .4);
   const t0 = performance.now(), bar = $('#pb'); let n = 0; const tick = () => bar.style.width = Math.min(100, ++n / 20 * 100) + '%'; bar.style.width = '3%'; await new Promise(r => setTimeout(r, 1200)); live(id); W.forget(RNAMES); if (W.cur) W.cur.g.visible = false;
-  await ride.load(tick); live(id); await arms.load(); live(id); G.C = { hw: 7, z: [], s: 0 }; await ride.start(id, live, net.on ? net.start0 || 7 : 1 + Math.random() * 9999 | 0); live(id); arms.on = true; arms.drop = 1; arms.away = 0; arms.sg = false; arms.rf = 1;
+  await ride.load(tick, G.rs); live(id); await arms.load(); live(id); G.C = { hw: 7, z: [], s: 0 }; await ride.start(id, live, net.on ? net.start0 || 7 : 1 + Math.random() * 9999 | 0); live(id); arms.on = true; arms.drop = 1; arms.away = 0; arms.sg = false; arms.rf = 1; arms.wp = 2;
   // 最初に一度だけ全種類を描き、途中で引っかからないようにする
   const warm = []; for (const m of ['cr_m10', 'z_m10', 'z_f02', 'z_nurse', 'b_cook']) { const a = await W.actor(m, { zombie: true }); a.root.position.set(W.pos.x - Math.sin(ride.h) * 6, 0, W.pos.z - Math.cos(ride.h) * 6); warm.push(a); } gore.decal(new V3(W.pos.x, .02, W.pos.z - 3), UPV, 1, 0); gore.bits(new V3(W.pos.x, 1, W.pos.z - 3), UPV, 3); lens(); arms.guns.forEach(g => g.visible = true); W.scene.updateMatrixWorld(true); W.draw(); warm.forEach(a => a.free()); gore.sweep(); live(id); bar.style.width = '100%';
   const left = 3600 - (performance.now() - t0); if (left > 0) await new Promise(r => setTimeout(r, left)); live(id); net.me.s = 6; await sync(0); show('#card', false); show('#veil', false); G.on = 1; G.hold = 0; S.music('hunt', .5); say(tx(G.soft ? 'rh' : 'rhm'), 4.5);
 }
 async function rideEnd() { const id = G.run; S.music('dread', .5); try { await wait(2.6); } catch { return; } if (id !== G.run || !G.on) return; rideDone(true); }
-function rideDone(ok) { const run = Math.min(2580, Math.round(ride.s || 0)); show('#over', false); clearInterval(G.ov); G.on = 0; G.hold = 1; W.paused = 0; G.down = 0; S.engine(0); const s = G.st; save.ride = Math.max(save.ride || 0, s.kills); store(); $('#rk').textContent = rank(); $('#rt').textContent = tx(ok ? 'rc' : 'rx'); rows([['ran', run.toLocaleString() + ' m'], ['kills', s.kills], ['acc', (s.shots ? Math.round(s.hits / s.shots * 100) : 0) + '%'], ['heads', s.heads], ['most', save.ride]]); scored('r', run * 2 + s.kills * 30 + s.heads * 20 + (ok ? 4000 : 0) - G.ct * 1000, rank()); $('#nx').textContent = tx('quit'); $('#nx').onclick = () => title(); guest('#nx', 0); show('#res'); document.body.className = 'menu'; S.level(0); unlock(); }
+function rideDone(ok) { const run = Math.min(Math.round(ride.city.len - 34), Math.round(ride.s || 0)); show('#over', false); clearInterval(G.ov); G.on = 0; G.hold = 1; W.paused = 0; G.down = 0; S.engine(0); const s = G.st; save.ride = Math.max(save.ride || 0, s.kills); store(); $('#rk').textContent = rank(); $('#rt').textContent = tx(ok ? 'rc' : 'rx'); rows([['ran', run.toLocaleString() + ' m'], ['kills', s.kills], ['acc', (s.shots ? Math.round(s.hits / s.shots * 100) : 0) + '%'], ['heads', s.heads], ['most', save.ride]]); scored(G.rs ? 'r1' : 'r', run * 2 + s.kills * 30 + s.heads * 20 + (ok ? 4000 : 0) - G.ct * 1000, rank()); $('#nx').textContent = tx('quit'); $('#nx').onclick = () => title(); guest('#nx', 0); show('#res'); document.body.className = 'menu'; S.level(0); unlock(); }
 const rows = l => $('#rl').replaceChildren(...l.map(([k, v]) => { const d = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = tx(k); b.textContent = v; d.append(a, b); return d; }));
 const guard = async f => { try { await f(); } catch (e) { if (e instanceof Stop) return; console.error(e); $('#rf').onclick = () => { S.init(); guard(f); }; show('#card', false); show('#fail'); document.body.className = 'menu'; } };
 // ---- ふたり：始めるのは部屋を作った側 ----
 function guest(sel, on) { const g = net.on && !net.host && on; const e = $(sel); e.disabled = g; if (g) e.textContent = tx('waitb'); }
 function launch(m, ch) { if (net.on) { if (!net.host) return; net.start = { mode: m, ch, n: (net.start ? net.start.n : Math.random() * 1e6 | 0) + 1 }; begin(net.start); } else begin({ mode: m, ch }); }
-function begin(g) { S.init(); W.paused = 0; G.life = MAXLIFE; G.credit = g.mode === 'ride' ? 5 : 2; S.duck(1); if (net.on) { net.reset(`${g.mode[0]}${g.ch}.${g.n}`); net.used = {}; net.start0 = g.n % 9973; net.me = { st: -1, l: MAXLIFE, up: 0, f: 0, s: 0 }; } lock(); show('#lobby', false); g.mode === 'ride' ? guard(rideRun) : go(g.ch); }
+function begin(g) { S.init(); W.paused = 0; G.life = MAXLIFE; G.credit = g.mode === 'ride' ? 5 : 2; S.duck(1); if (net.on) { net.reset(`${g.mode[0]}${g.ch}.${g.n}`); net.used = {}; net.start0 = g.n % 9973; net.me = { st: -1, l: MAXLIFE, up: 0, f: 0, s: 0 }; } lock(); show('#lobby', false); if (g.mode === 'ride') G.rs = g.ch ? 1 : 0; g.mode === 'ride' ? guard(rideRun) : go(g.ch); }
 net.onstart = g => { if (g.n === G.sn) return; G.sn = g.n; begin(g); };
 net.onjoin = () => { S.play('item', .6); lobby(); ahead(); }; net.onleave = () => { if (G.on) say(tx('left'), 3); lobby(); };
 function lobby(msg) { const on = net.on, l = net.live; $('#lm').textContent = msg || (!on ? tx('l0') : l ? tx(net.host ? 'lready' : 'waith') : net.full ? tx('lfull') : tx(net.host ? 'lwait' : 'lfind')); $('#lc').textContent = on ? net.code : ''; $('#lc').hidden = !on; $('#lj').hidden = on || !!window.claude; $('#lw').hidden = on || !window.claude; if (window.claude && !on) $('#lm').textContent = tx('lweb'); $('#lx').hidden = !on; $('#ls').hidden = !(on && net.host && l); $('#lk').hidden = !(on && net.host && !l && !window.claude); paint(); }
-const paint = () => { const r = G.pm === 'ride'; $('#mw').setAttribute('aria-pressed', !r); $('#mr').setAttribute('aria-pressed', r); $('#p1').setAttribute('aria-pressed', !net.on); $('#p2').setAttribute('aria-pressed', net.on); $('#p2').textContent = net.on ? tx('p2') + ' ' + net.code + (net.live ? ' ●' : ' …') : tx('p2'); document.querySelectorAll('#chs button').forEach((b, i) => b.parentNode.hidden = r || !(save.open || net.on)); const g = net.on && !net.host; $('#go').textContent = tx(g ? 'waitb' : net.on && !net.live ? 'lwaits' : 'start'); };
+const paint = () => { const r = G.pm === 'ride'; $('#mw').setAttribute('aria-pressed', !r); $('#mr').setAttribute('aria-pressed', r); $('#chr').hidden = !r; [...$('#chr').children].forEach((b, i) => { b.setAttribute('aria-pressed', i === (G.rs || 0)); const q = (save.rec || {})[i ? 'r1' : 'r']; b.dataset.k = q ? q.p.toLocaleString() : ''; }); $('#p1').setAttribute('aria-pressed', !net.on); $('#p2').setAttribute('aria-pressed', net.on); $('#p2').textContent = net.on ? tx('p2') + ' ' + net.code + (net.live ? ' ●' : ' …') : tx('p2'); document.querySelectorAll('#chs button').forEach((b, i) => b.parentNode.hidden = r || !(save.open || net.on)); const g = net.on && !net.host; $('#go').textContent = tx(g ? 'waitb' : net.on && !net.live ? 'lwaits' : 'start'); };
 // 逃走の素材は、選んだ時点・相手とつながった時点から先に読み始める
-let early = 0; const ahead = () => { if (early) return; early = 1; const l = ['n/city.json', 'n/mesh.json', 'n/ground.webp', 'n/fac.webp', 'n/leaf.webp', ...RNAMES.map(n => `a/${n}.glb`)]; const go = async () => { while (l.length) await fetch(l.shift(), { priority: 'low' }).then(r => r.arrayBuffer()).catch(() => {}); }; go(); go(); go(); };
+let early = 0; const ahead = () => { if (early) return; early = 1; const l = [G.rs ? 'n/city2.json' : 'n/city.json', 'n/mesh.json', G.rs ? 'n/ground2.webp' : 'n/ground.webp', 'n/fac.webp', 'n/leaf.webp', ...RNAMES.map(n => `a/${n}.glb`)]; const go = async () => { while (l.length) await fetch(l.shift(), { priority: 'low' }).then(r => r.arrayBuffer()).catch(() => {}); }; go(); go(); go(); };
 setInterval(() => { if (net.on && $('#title').classList.contains('on') && net.live !== G.lv) { G.lv = net.live; lobby(); } }, 700);
 const enter = async (code, host) => { lobby(tx('lconn')); const ok = await net.open(code, host).catch(() => false); lobby(ok ? '' : tx('lno')); };
 $('#mw').onclick = () => { S.init(); S.play('click', .6); G.pm = 'story'; paint(); }; $('#mr').onclick = () => { S.init(); S.play('click', .6); G.pm = 'ride'; paint(); ahead(); };
@@ -506,7 +507,7 @@ $('#lgn').onclick = joinNow; $('#lcode').onkeydown = e => { e.stopPropagation();
 // 入口で何か失敗したら、黙らずに理由を出す
 const why = e => { const m = String(e && (e.reason && (e.reason.message || e.reason) || e.message) || ''); if (m && $('#lobby').classList.contains('on')) $('#lm').textContent = tx('lno') + ' (' + m.slice(0, 90) + ')'; }; addEventListener('error', why); addEventListener('unhandledrejection', why);
 $('#lx').onclick = () => { net.close(); net.start = null; lobby(); }; $('#lgo').onclick = () => { show('#lobby', false); paint(); };
-$('#lsw').onclick = () => { G.pm = 'story'; S.play('sting', .6); launch('story', G.pick); }; $('#lsr').onclick = () => { G.pm = 'ride'; S.play('sting', .6); launch('ride', G.pick); };
+$('#lsw').onclick = () => { G.pm = 'story'; S.play('sting', .6); launch('story', G.pick); }; $('#lsr').onclick = () => { G.pm = 'ride'; S.play('sting', .6); launch('ride', G.rs); };
 $('#lk').onclick = async () => { const url = `${location.origin}${location.pathname}?r=${net.code}`; try { if (G.soft && navigator.share) return await navigator.share({ title: document.title, url }); await navigator.clipboard.writeText(url); $('#lk').textContent = tx('copied'); setTimeout(() => $('#lk').textContent = tx('lk'), 1800); } catch (e) { if (e && e.name !== 'AbortError') prompt(tx('lk'), url); } };
 addEventListener('pointerdown', () => S.init(), { once: true, capture: true });
 { const r = new URLSearchParams(location.search).get('r'); if (/^\d{4}$/.test(r || '')) { history.replaceState(null, '', location.pathname); setTimeout(() => { show('#lobby'); enter(r, false); }, 300); } }
@@ -521,12 +522,13 @@ async function title() {
     for (;;) { await wait(rnd(3, 6)); for (const k of [.1, .9, .0]) { W.torchK = k; await wait(rnd(.05, .12)); } await wait(rnd(.3, .9)); a.root.rotation.y = Math.random() < .5 ? .05 : 2.6; a.root.position.z = W.pos.z - (a.root.rotation.y < 1 ? 3.4 : 5.2); W.torchK = 1; if (a.root.rotation.y < 1) S.play('groan2', .5, 0, .7); }
   } catch (e) { if (!(e instanceof Stop)) { console.error(e); show('#veil', false); } }
 }
-G.pick = save.open;
+G.pick = save.open; G.rs = 0;
 document.querySelectorAll('#chs button').forEach((b, i) => b.onclick = () => { G.pick = i; document.querySelectorAll('#chs button').forEach((c, j) => c.setAttribute('aria-pressed', j === i)); S.init(); S.play('click', .6); });
-$('#go').onclick = () => { S.init(); if (net.on && (!net.host || !net.live)) { show('#lobby'); return lobby(); } S.play('sting', .6); launch(G.pm || 'story', G.pick); };
+$('#go').onclick = () => { S.init(); if (net.on && (!net.host || !net.live)) { show('#lobby'); return lobby(); } S.play('sting', .6); launch(G.pm || 'story', G.pm === 'ride' ? G.rs : G.pick); };
 document.querySelectorAll('[data-home]').forEach(b => b.onclick = () => title());
 $('#oq').onclick = () => G.mode === 'ride' ? rideDone(false) : title();
-$('#retry').onclick = () => launch(G.mode, G.ch);
+$('#retry').onclick = () => launch(G.mode, G.mode === 'ride' ? G.rs : G.ch);
+[...$('#chr').children].forEach((b, i) => b.onclick = () => { G.rs = i; S.init(); S.play('click', .6); paint(); });
 const pause = on => { if (on && (!G.on || G.hold)) return; W.paused = on ? 1 : 0; G.hold = on ? 1 : 0; if (G.mode === 'ride') S.engine(on ? 0 : .2); $('#retry').hidden = net.on && !net.host; G.fire = 0; show('#pause', on); document.body.className = on ? 'menu' : 'play'; S.duck(on ? .25 : 1); on ? unlock() : lock(); };
 $('#bp').onclick = () => pause(true); $('#rs').onclick = () => pause(false);
 const mi = () => { $('#bm').classList.toggle('off', S.muted); $('#bm').setAttribute('aria-pressed', S.muted); }; $('#bm').onclick = () => { S.init(); S.mute(!S.muted); mi(); }; mi();
