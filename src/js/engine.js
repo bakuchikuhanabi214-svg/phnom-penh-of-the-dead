@@ -288,9 +288,9 @@ gl_FragColor.rgb+=uGlow*(.25+rim);
 
   frame(now) {
     const dt = Math.min(.05, (now - this.last) / 1000); this.last = now;
-    // 重いときだけ解像度を少し下げ、余裕が戻れば元に戻す。歩行中の重さは、歩行中の絵だけで調整する
-    if (this.nxt) { this.wf = (this.wf || 0) + 1; if (dt > .04) this.ws = (this.ws || 0) + 1; if (this.wf > 60) { if (this.ws > 40 && this.wq > .65) { this.wq *= .85; this.size(); } this.wf = this.ws = 0; } this.fc = this.slow = 0; }
-    else { if (dt > .04) this.slow++; if (++this.fc > 120) { const q = this.quality; if (this.slow > 80 && q > (this.flat ? .62 : .8)) { this.quality = Math.max(this.flat ? .62 : .8, q * .9); this.low = (this.low || 0) + 1; } else if (this.slow < 8 && q < 1 && (this.low || 0) < 3) this.quality = Math.min(1, q / .9); if (q !== this.quality) this.size(); this.fc = this.slow = 0; } }
+    // 解像度は、下げて本当に速くなる機械でだけ下げる。効かなければ元に戻し、二度と下げない。画面が隠れて止まっていた間は数えない
+    const raw = this.fl = (now - (this.pn || now)) / 1000; this.pn = now;
+    if (raw > 0 && raw < .2 && !this.nxt && !document.hidden) { this.fs = (this.fs || 0) + raw; if (++this.fc >= 150) { const m = this.fs / this.fc, q = this.quality; let k = q; if (this.was) { if (m > this.was * .92) { k = 1; this.lock = 1; } this.was = 0; } else if (!this.lock && m > .036 && q > .82) { this.was = m; k = Math.max(.82, q * .9); } else if (q < 1 && m < .019) k = Math.min(1, q / .9); if (k !== q) { this.quality = k; this.size(); } this.fc = this.fs = 0; } } else if (this.nxt || raw >= .2) this.fc = this.fs = 0;
     this.step(dt); this.draw();
   }
   step(dt) {

@@ -473,7 +473,8 @@ function revive() { if (!$('#over').classList.contains('on')) return; G.dn++; G.
 const go = async i => { try { await chapter(i); } catch (e) { if (e instanceof Stop) return; console.error(e); $('#rf').onclick = () => { S.init(); go(i); }; show('#card', false); show('#fail'); document.body.className = 'menu'; } };
 // ---- 逃走モード ----
 const mode = m => { G.mode = m; document.documentElement.dataset.mode = m; };
-ride = new Ride({ W, G, gore, arms, net, ui, say, damage, buzz, tx, prop, gait, seg, probe, hud: { bar: hud.bar, bh: $('#bh'), rel: hud.rel, dist: $('#di'), dt: $('#dt') }, win: () => rideEnd() });
+ride = new Ride({ W, G, gore, arms, net, ui, say, damage, buzz, tx, prop, gait, seg, probe, hud: { bar: hud.bar, bh: $('#bh'), rel: hud.rel, dist: $('#di'), dt: $('#dt') }, win: () => rideEnd(), veil: $('#fv'), sub: k => { const e = $('#fx'); e.classList.toggle('on', !!k); e.classList.toggle('big', k === 'rc'); if (k) e.textContent = tx(k); } });
+$('#fs').onclick = () => { S.play('click', .6); ride.skip && ride.skip(); };
 async function rideRun() {
   const id = ++G.run; cleanup(); G.on = 0; G.hold = 1; mode('ride'); G.st = { shots: 0, hits: 0, heads: 0, kills: 0, civ: 0, saved: 0, hurt: 0 }; G.mag = RMAG; G.shells = 0; G.inv = 0; G.ct = 0; G.life = MAXLIFE; ui();
   document.body.className = 'play'; ['#title', '#res', '#over', '#pause', '#fin', '#fail', '#lobby'].forEach(s => show(s, false)); $('#cn').textContent = tx('mr'); $('#ct').textContent = tx('rt' + G.rs); $('#cs').textContent = tx('rs' + G.rs); $('#cc').textContent = '05:10'; show('#card'); S.music('dread', .4);
@@ -483,7 +484,9 @@ async function rideRun() {
   const warm = []; for (const m of ['cr_m10', 'z_m10', 'z_f02', 'z_nurse', 'b_cook']) { const a = await W.actor(m, { zombie: true }); a.root.position.set(W.pos.x - Math.sin(ride.h) * 6, 0, W.pos.z - Math.cos(ride.h) * 6); warm.push(a); } gore.decal(new V3(W.pos.x, .02, W.pos.z - 3), UPV, 1, 0); gore.bits(new V3(W.pos.x, 1, W.pos.z - 3), UPV, 3); lens(); arms.guns.forEach(g => g.visible = true); W.scene.updateMatrixWorld(true); W.draw(); warm.forEach(a => a.free()); gore.sweep(); live(id); bar.style.width = '100%';
   const left = 3600 - (performance.now() - t0); if (left > 0) await new Promise(r => setTimeout(r, left)); live(id); net.me.s = 6; await sync(0); show('#card', false); show('#veil', false); G.on = 1; G.hold = 0; S.music('hunt', .5); say(tx(G.soft ? 'rh' : 'rhm'), 4.5);
 }
-async function rideEnd() { const id = G.run; S.music('dread', .5); try { await wait(2.6); } catch { return; } if (id !== G.run || !G.on) return; rideDone(true); }
+async function rideEnd() {
+  const id = G.run; G.inv = 1e9; G.fire = 0; try { await wait(1.1); } catch { return; } if (id !== G.run || !G.on) return; const v = $('#fv'); show('#film'); $('#fx').textContent = ''; v.style.opacity = 0; void v.offsetWidth; v.style.opacity = 1; document.body.className = 'film'; unlock();
+  try { await wait(.7); await ride.movie(() => live(id)); } catch (e) { if (id === G.run && !(e instanceof Stop)) console.error(e); } show('#film', false); if (id !== G.run) return; G.inv = 0; rideDone(true); }
 function rideDone(ok) { const run = Math.min(Math.round(ride.city.len - 34), Math.round(ride.s || 0)); show('#over', false); clearInterval(G.ov); G.on = 0; G.hold = 1; W.paused = 0; G.down = 0; S.engine(0); const s = G.st; save.ride = Math.max(save.ride || 0, s.kills); store(); $('#rk').textContent = rank(); $('#rt').textContent = tx(ok ? 'rc' : 'rx'); rows([['ran', run.toLocaleString() + ' m'], ['kills', s.kills], ['acc', (s.shots ? Math.round(s.hits / s.shots * 100) : 0) + '%'], ['heads', s.heads], ['most', save.ride]]); scored(G.rs ? 'r1' : 'r', run * 2 + s.kills * 30 + s.heads * 20 + (ok ? 4000 : 0) - G.ct * 1000, rank()); $('#nx').textContent = tx('quit'); $('#nx').onclick = () => title(); guest('#nx', 0); show('#res'); document.body.className = 'menu'; S.level(0); unlock(); }
 const rows = l => $('#rl').replaceChildren(...l.map(([k, v]) => { const d = document.createElement('div'), a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = tx(k); b.textContent = v; d.append(a, b); return d; }));
 const guard = async f => { try { await f(); } catch (e) { if (e instanceof Stop) return; console.error(e); $('#rf').onclick = () => { S.init(); guard(f); }; show('#card', false); show('#fail'); document.body.className = 'menu'; } };
@@ -533,7 +536,7 @@ const pause = on => { if (on && (!G.on || G.hold)) return; W.paused = on ? 1 : 0
 $('#bp').onclick = () => pause(true); $('#rs').onclick = () => pause(false);
 const mi = () => { $('#bm').classList.toggle('off', S.muted); $('#bm').setAttribute('aria-pressed', S.muted); }; $('#bm').onclick = () => { S.init(); S.mute(!S.muted); mi(); }; mi();
 document.querySelectorAll('#lang button').forEach((b, i) => b.onclick = () => { setLang(i); paint(); });
-document.addEventListener('visibilitychange', () => { S.hush(document.hidden); document.hidden && pause(true); });
+document.addEventListener('visibilitychange', () => { S.hush(document.hidden); document.hidden && document.body.className !== 'film' && pause(true); });
 const sens = $('#sens'); sens.value = save.sens; sens.oninput = () => { save.sens = +sens.value; store(); };
 
 // ---- 操作：なぞって見回す。撃つボタンに触れたままでも狙える ----
@@ -552,10 +555,10 @@ addEventListener('pointerup', e => { if (e.pointerType === 'mouse') G.fire = 0; 
 fire.addEventListener('pointerdown', e => { down(e); G.fire = 1; fire.classList.add('on'); }); fire.addEventListener('pointermove', move); fire.addEventListener('pointerup', up); fire.addEventListener('pointercancel', up);
 function lock() { if (matchMedia('(hover:none)').matches) return; G.tried = 1; try { const p = cv.requestPointerLock && cv.requestPointerLock(); p && p.catch && p.catch(() => {}); } catch {} }
 function unlock() { G.tried = 0; try { document.pointerLockElement && document.exitPointerLock(); } catch {} }
-document.addEventListener('pointerlockchange', () => { const l = document.pointerLockElement === cv; if (locked && !l && G.on && !G.hold) pause(true); locked = l; });
+document.addEventListener('pointerlockchange', () => { const l = document.pointerLockElement === cv; if (locked && !l && G.on && !G.hold && document.body.className !== 'film') pause(true); locked = l; });
 addEventListener('contextmenu', e => e.preventDefault());
 hud.rel.addEventListener('pointerdown', e => { e.preventDefault(); reload(); }); hud.rel.addEventListener('click', e => e.detail === 0 && reload());
 $('#qt').addEventListener('pointerdown', e => { e.preventDefault(); about(); }); $('#qt').addEventListener('click', e => e.detail === 0 && about());
-addEventListener('keydown', e => { if (e.repeat) return; if (/^(Digit|Numpad)[123]$/.test(e.code) && $('#pick').classList.contains('on')) $('#pl').children[e.code.slice(-1) - 1]?.click(); if (e.code === 'KeyQ') about(); if (e.code === 'KeyR') reload(); if (e.code === 'Space' && G.on && !G.hold) { e.preventDefault(); shoot(); } if (e.code === 'Escape' || e.code === 'KeyP') $('#pause').classList.contains('on') ? pause(false) : pause(true); });
+addEventListener('keydown', e => { if (e.repeat) return; if (document.body.className === 'film') { if (/^(Escape|Enter|Space)$/.test(e.code)) { e.preventDefault(); ride.skip && ride.skip(); } return; } if (/^(Digit|Numpad)[123]$/.test(e.code) && $('#pick').classList.contains('on')) $('#pl').children[e.code.slice(-1) - 1]?.click(); if (e.code === 'KeyQ') about(); if (e.code === 'KeyR') reload(); if (e.code === 'Space' && G.on && !G.hold) { e.preventDefault(); shoot(); } if (e.code === 'Escape' || e.code === 'KeyP') $('#pause').classList.contains('on') ? pause(false) : pause(true); });
 apply(); title();
 Object.assign(window, { G, W, CH, arms, gore, ride, net });

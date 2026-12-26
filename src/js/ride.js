@@ -6,9 +6,10 @@ import { Zombie, Boss } from './actors.js';
 import { Mate, Tracer } from './mate.js';
 import { Riders } from './riders.js';
 import { launcher } from './arms.js';
+import { Film, CAST } from './film.js';
 import * as S from './audio.js';
 const CR = ['cr_m10', 'cr_m16', 'cr_biz', 'cr_f02', 'cr_nurse'], FULL = ['z_m10', 'z_m16', 'z_biz', 'z_f02', 'z_nurse'], HGT = [1, 1.02, 1, .97, .98];
-export const RMAG = 30; export const RNAMES = [...CR, ...FULL, 'b_cook', 'z_m11', 'moves', 'arms'];
+export const RMAG = 30; export const RNAMES = [...CR, ...FULL, ...CAST, 'b_cook', 'z_m11', 'moves', 'arms'];
 const LOOK = { gFog: [.030, .031, .040], gTint: [.95, .97, 1.03], gP: [.86, 1.0, .0050, 0], gL: [1.28, 0, 1, .62] };
 // 武器。n:弾数（0＝弾倉式で無限） ms:間隔 d:威力
 export const WP = { ak: { g: 2, ms: 92, d: 1 }, lmg: { g: 3, n: 90, ms: 74, d: 1.35 }, sg: { g: 1, n: 12, ms: 560, d: 1.15 }, rl: { g: 4, n: 4, ms: 1150, d: 0 } };
@@ -53,6 +54,7 @@ export class Ride {
     const id = this.id, W = this.W, a = await W.actor('b_cook', { zombie: true, gain: 1.1 }); if (id !== this.G.run) return a.free(); await this.gait(a, 'r'); if (id !== this.G.run) return a.free(); const b = new Boss(W, a, 'cook'); a.root.scale.setScalar(1.5); a.own.uZ.value.z = .7; a.play('Walk', 0, 1.15); const no = this.nb = (this.nb || 0) + 1; Object.assign(b, { id: 'g' + no, hp: (26 + no * 5) * (this.net.on ? 1.6 : 1), gap: 34, st: 'chase', ls: 0 }); b.max = b.hp; this.big = b; S.play('roar', 1); W.shake = .5; this.say(this.tx('giant'), 2.6); this.bar(1); }
   bar(k) { this.hud.bar.classList.toggle('on', k > 0); this.hud.bh.style.width = Math.max(0, k) * 100 + '%'; }
   step(dt) {
+    if (this.film) return this.film.step(dt);
     const W = this.W, G = this.G, c = this.city, net = this.net; this.t += dt; this.roll0 = (this.roll0 || 0) * Math.exp(-dt * 4); this.bump = (this.bump || 0) * Math.exp(-dt * 9);
     // 速さ
     if (this.jam > 0) { this.jam -= dt; if (((this.jt = (this.jt || 0) - dt) < 0)) { this.jt = rnd(.25, .7); this.bump = .03; S.play('empty', .8, 0, .5); } if (this.jam <= 0) { this.say(this.tx('run'), 1.6); S.play('gun', .5, 0, .6); } }
@@ -146,5 +148,7 @@ export class Ride {
   async reload() { const G = this.G; if (this.w !== 'ak' || G.busy || G.mag === RMAG || !G.on || G.hold) return; const id = this.id; G.busy = 1; S.play('reload', .9, 0, .85); this.hud.rel.classList.add('spin'); await this.W.anim(1.55, t => this.arms.rl = t); this.arms.rl = 0; this.hud.rel.classList.remove('spin'); G.busy = 0; if (id !== G.run) return; this.am = RMAG; if (this.w === 'ak') G.mag = RMAG; this.ui(); }
   again() { this.rd.again(); this.am = RMAG; if (this.w !== 'ak') this.G.mag = this.sp.n; // 続ける：飛びついた者を振り落とし、群れを引き離す
     for (const q of [...this.cl]) { this.net.hit(q.id, 9); this.shake(q, new V3(Math.sin(this.h), .2, Math.cos(this.h)), 'body', 0); } for (const z of this.z) if (this.s - z.s < 24) z.s -= 22; this.cool = 3; if (this.big && !this.big.dead) { this.big.gap = 18; this.big.need = 0; this.big.need0 = 4; this.big.st = 'chase'; this.big.pose2 = null; } }
-  stop() { const W = this.W; S.engine(0); this.arms.wp = 2; if (!this.city) return; this.rd.stop(); (this.rk || []).forEach(r => W.scene.remove(r.m)); this.rk = []; (this.bombs || []).forEach(m => m.free()); this.bombs = []; W.flat = 0; W.light0 = null; W.roll = 0; [this.city.g, this.car, this.sh].forEach(o => W.scene.remove(o)); (this.cl || []).forEach(q => q.a.free()); (this.rag || []).forEach(q => q.a.free()); this.cl = []; this.rag = []; this.z = []; if (this.big) { this.big.a.free(); this.big = null; } (this.gm || []).forEach(m => m.free()); this.gm = []; if (this.mate) { this.mate.free(); this.mate = null; } this.crowd.t.forEach(t => t.M.visible = false); W.clearFlames(); this.bar(0); }
+  // 逃げ切りの場面。終わるか飛ばされるまで待つ
+  async movie(live) { this.LOOK = LOOK; const f = new Film(this), K = { s: this.s, st: { ...this.G.st } }; await f.load(); live(); try { await new Promise(done => { this.skip = () => f.end(); f.start(done); }); } finally { this.skip = null; if (!f.over) f.end(); this.s = K.s; Object.assign(this.G.st, K.st); } }
+  stop() { if (this.film) this.film.end(); const W = this.W; S.engine(0); this.arms.wp = 2; if (!this.city) return; this.rd.stop(); (this.rk || []).forEach(r => W.scene.remove(r.m)); this.rk = []; (this.bombs || []).forEach(m => m.free()); this.bombs = []; W.flat = 0; W.light0 = null; W.roll = 0; [this.city.g, this.car, this.sh].forEach(o => W.scene.remove(o)); (this.cl || []).forEach(q => q.a.free()); (this.rag || []).forEach(q => q.a.free()); this.cl = []; this.rag = []; this.z = []; if (this.big) { this.big.a.free(); this.big = null; } (this.gm || []).forEach(m => m.free()); this.gm = []; if (this.mate) { this.mate.free(); this.mate = null; } this.crowd.t.forEach(t => t.M.visible = false); W.clearFlames(); this.bar(0); }
 }
