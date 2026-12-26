@@ -54,6 +54,18 @@ const D = {
   lnode: ['道の先を読み込み中…', 'Loading the road ahead…', 'កំពុងផ្ទុកផ្លូវខាងមុខ…'],
   lweb: ['ふたりプレイは、Claudeの中では遊べません。ふたりとも、下のページをブラウザで開いてください。', 'Two-player mode does not work inside Claude. Both of you, open this page in a browser.', 'របៀបពីរនាក់មិនដំណើរការក្នុង Claude ទេ។ សូមបើកទំព័រខាងក្រោមក្នុងកម្មវិធីរុករក។'],
   lwait: ['相手に番号かリンクを送ってください。入ってくると、ここに開始ボタンが出ます。', 'Send your partner the number or the link. The start buttons appear here once they join.', 'ផ្ញើលេខ ឬតំណទៅដៃគូ។ ប៊ូតុងចាប់ផ្តើមនឹងបង្ហាញនៅទីនេះ។'], lwaits: ['相手を待っています', 'Waiting for your partner', 'កំពុងរង់ចាំដៃគូ'], lfind: ['部屋を探しています。番号が合っているか、相手がこのゲームの画面を開いているか確認してください。', 'Looking for the room. Check the number, and that your partner has the game open.', 'កំពុងស្វែងរកបន្ទប់។ សូមពិនិត្យលេខ និងឱ្យដៃគូបើកហ្គេម។'], lready: ['相手とつながりました。どちらで遊ぶか選んでください。', 'Your partner is here. Choose a mode.', 'ដៃគូបានភ្ជាប់ហើយ។ ជ្រើសរើសរបៀបលេង។'], lfull: ['この番号は、ほかの人が作った部屋と重なっています。作り直してください。', 'That number is taken. Make another room.', 'លេខនេះមានគេប្រើហើយ។ សូមបង្កើតថ្មី។'], lconn: ['つないでいます', 'Connecting', 'កំពុងភ្ជាប់'], lno: ['つながりませんでした。dead.emojiclash.com を二人で開いて試してください。', 'Could not connect. Both open dead.emojiclash.com and try again.', 'មិនអាចភ្ជាប់បានទេ។ សូមបើក dead.emojiclash.com ទាំងពីរនាក់ ហើយសាកម្តងទៀត។'], l4: ['番号は4けたの数字です。', 'The number has four digits.', 'លេខត្រូវមាន៤ខ្ទង់។'],
+  pick: ['何を持って行く。', 'What do you take with you?', 'តើអ្នកយកអ្វីទៅជាមួយ?'], lucky: ['まだ、死ねない。', 'Not yet.', 'មិនទាន់ស្លាប់ទេ។'],
+  k_dmg: ['重い弾', 'Heavy rounds', 'គ្រាប់ធ្ងន់'], d_dmg: ['銃の威力が上がる', 'Shots hit harder', 'បាញ់ខ្លាំងជាងមុន'],
+  k_mag: ['長い弾倉', 'Long magazine', 'បំពង់គ្រាប់វែង'], d_mag: ['込められる弾が4発増える', '4 more rounds per magazine', 'បន្ថែម៤គ្រាប់ក្នុងមួយបំពង់'],
+  k_load: ['慣れた手つき', 'Steady hands', 'ដៃស្ទាត់'], d_load: ['弾を早く込められる', 'Reload faster', 'បញ្ចូលគ្រាប់លឿនជាងមុន'],
+  k_life: ['しぶとさ', 'Endurance', 'ភាពធន់'], d_life: ['体力の上限が1増え、2回復する', 'Max health +1, heal 2', 'ឈាមអតិបរមា +1 និងស្ដារ ២'],
+  k_push: ['突き放す', 'Stopping power', 'រុញច្រាន'], d_push: ['撃った敵を押し戻す', 'Shots push them back', 'គ្រាប់រុញសត្រូវថយក្រោយ'],
+  k_blood: ['返り血', 'Bloodied', 'ឈាមខ្ទាត'], d_blood: ['倒し続けると体力が戻る', 'Kills restore health over time', 'សម្លាប់បន្តបន្ទាប់ដើម្បីស្ដារឈាម'],
+  k_pierce: ['貫く弾', 'Piercing rounds', 'គ្រាប់ទម្លុះ'], d_pierce: ['弾が後ろの敵にも届く', 'Shots pass through to the next one', 'គ្រាប់ទម្លុះដល់សត្រូវខាងក្រោយ'],
+  k_head: ['急所', 'Dead centre', 'ចំណុចស្លាប់'], d_head: ['頭に当てれば弾が減らない', 'Head shots cost no ammo', 'បាញ់ចំក្បាលមិនអស់គ្រាប់'],
+  k_luck: ['悪運', 'Devil’s luck', 'សំណាងអាក្រក់'], d_luck: ['一章に一度だけ、致命傷を耐える', 'Survive one fatal blow per chapter', 'រួចពីការវាយស្លាប់ម្តងក្នុងមួយជំពូក'],
+  k_heal: ['傷を縛る', 'Bind the wounds', 'រុំរបួស'], d_heal: ['体力がすべて戻る', 'Restore all health', 'ស្ដារឈាមពេញ'],
+  k_shell: ['散弾の箱', 'Box of shells', 'ប្រអប់គ្រាប់ប្រាយ'], d_shell: ['散弾銃を8発撃てる', '8 shotgun shells', 'គ្រាប់ប្រាយ ៨'],
   back: ['うしろ', 'Behind', 'ខាងក្រោយ'],
 };
 export const LANGS = ['ja', 'en', 'km'];

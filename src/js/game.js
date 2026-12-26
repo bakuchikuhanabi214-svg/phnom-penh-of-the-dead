@@ -8,6 +8,7 @@ import { tx, setLang, apply } from './text.js';
 import { Net } from './net.js';
 import { Mate } from './mate.js';
 import { Ride, RMAG, RNAMES } from './ride.js';
+import * as K from './perk.js';
 
 const $ = s => document.querySelector(s), W = new World($('#cv')), gore = new Gore(W), arms = W.vm = new Arms(W);
 const MAXLIFE = 5, MAG = 8;
@@ -110,9 +111,9 @@ async function tuk(burnt) { const g = (await W.load('tuk')).scene.clone(); g.tra
 
 // ---- 画面の表示 ----
 const hud = { life: $('#life'), mag: $('#mag'), say: $('#say'), rel: $('#rel'), bar: $('#boss') };
-hud.life.innerHTML = '<i></i>'.repeat(MAXLIFE);
+const story = () => G.mode !== 'ride', maxL = () => story() ? K.life() : MAXLIFE, magN = () => story() ? K.mag() : RMAG;
 function ui() {
-  [...hud.life.children].forEach((e, i) => e.classList.toggle('on', i < G.life)); hud.mag.textContent = G.shells || G.mag; $('#mt').textContent = G.shells ? tx('shotgun') : '';
+  if (hud.life.children.length !== maxL()) hud.life.innerHTML = '<i></i>'.repeat(maxL()); [...hud.life.children].forEach((e, i) => e.classList.toggle('on', i < G.life)); hud.mag.textContent = G.shells || G.mag; $('#mt').textContent = G.shells ? tx('shotgun') : '';
   hud.rel.classList.toggle('need', !G.shells && G.mag === 0); W.low1 = G.on ? clamp((3 - G.life) / 3, 0, 1) : 0; arms.sg = G.shells > 0 && G.mode !== 'ride';
 }
 let sayT; function say(text, s = 2.8) { clearTimeout(sayT); hud.say.textContent = text; void hud.say.offsetWidth; hud.say.classList.add('on'); sayT = setTimeout(() => hud.say.classList.remove('on'), s * 1000); }
@@ -144,18 +145,18 @@ function shoot() {
     for (const h of G.civ) if (!h.dead && !h.safe) { const p = probe(h, rx, ry, 0); p && c.push({ civ: h, ...p }); }
     c.sort((a, b) => a.d - b.d); const k = c[0], dir = W.ray(rx, ry);
     if (!k) { const n = W.cur && W.cur.hit(dir); if (n && n < 45) { const p = W.cam.position.clone().addScaledVector(dir, n * .97), b = dir.clone().negate(); W.fx.burst(p, b, sg ? 2 : 6, [1, .7, .35], 1, 2.4, .022); W.fx.burst(p, b, sg ? 1 : 4, [.25, .23, .21], 2, .7, .22); } continue; }
-    hit = true; if (k.civ) { if (!done.has(k.civ)) { done.set(k.civ, 1); hurtCiv(k.civ, dir); } } else if (k.boss) bossHit(k, sg ? .7 : 1, dir); else zHit(k.z, k, sg ? .75 : 1, rx, ry, dir, sg);
+    hit = true; if (k.civ) { if (!done.has(k.civ)) { done.set(k.civ, 1); hurtCiv(k.civ, dir); } } else if (k.boss) bossHit(k, (sg ? .7 : 1) * K.dmg(), dir); else { zHit(k.z, k, (sg ? .75 : 1) * K.dmg(), rx, ry, dir, sg); const q = K.n('pierce') && c.find(q => q.z && q.z !== k.z); if (q) zHit(q.z, q, (sg ? .5 : .75) * K.dmg(), rx, ry, dir, sg); }
   }
   if (hit) G.st.hits++; if (G.mag === 0 && !G.shells) S.play('empty', .5); ui();
 }
-async function reload() { if (G.mode === 'ride') return ride.reload(); if (G.down || G.busy || G.mag === MAG || !G.on || G.hold || G.shells) return; G.busy = 1; S.play('reload', .9); hud.rel.classList.add('spin'); await W.anim(.95, t => arms.rl = t); arms.rl = 0; hud.rel.classList.remove('spin'); G.busy = 0; G.mag = MAG; ui(); }
+async function reload() { if (G.mode === 'ride') return ride.reload(); if (G.down || G.busy || G.mag >= magN() || !G.on || G.hold || G.shells) return; G.busy = 1; S.play('reload', .9); hud.rel.classList.add('spin'); await W.anim(K.load(), t => arms.rl = t); arms.rl = 0; hud.rel.classList.remove('spin'); G.busy = 0; G.mag = magN(); ui(); }
 
 function zHit(z, k, dmg, x, y, dir, sg) {
   const to = dir.clone().negate(), head = k.part === 'head'; if (z.st === 'still') wake(z);
   if (z.dead) { gore.spray(k.p, to, 8, 2); return; }
   if (head && z.helmet) { const h = z.helmet; z.helmet = null; W.scene.attach(h); fling(h, to); S.play('ding', 1); W.fx.burst(k.p, to, 12, [1, .85, .5], 1, 3, .025); z.headHit = 1; z.wind = 0; z.st = 'walk'; z.cool = .6; return; }
   gore.wound(z, x, y, head ? .8 : sg ? 1.1 : 1); gore.spray(k.p, to, head ? 26 : 14, head ? 3 : 2.2); gore.spray(k.p, dir, 8, 3); if (Math.random() < .7) gore.wall(k.p, dir); S.play(head ? 'head' : 'hit', head ? .9 : .75, 0, rnd(.88, 1.1));
-  z.a.own.uZ.value.z = Math.min(1, z.a.own.uZ.value.z + .3); z.hit = head ? .6 : 1; z.hitDir = rnd() < .5 ? 1 : -1; if (head) z.headHit = 1.3; z.push = sg ? .9 : .45; if (z.st === 'wind') { z.st = 'walk'; z.wind = 0; z.cool = .45; }
+  z.a.own.uZ.value.z = Math.min(1, z.a.own.uZ.value.z + .3); z.hit = head ? .6 : 1; z.hitDir = rnd() < .5 ? 1 : -1; if (head) z.headHit = 1.3; z.push = (sg ? .9 : .45) * (1 + .55 * K.n('push')); z.cool += .15 * K.n('push'); if (head && !sg && K.n('head') && G.hs !== G.st.shots) { G.hs = G.st.shots; G.mag = Math.min(magN(), G.mag + 1); } if (z.st === 'wind') { z.st = 'walk'; z.wind = 0; z.cool = .45; }
   (z.dmg ||= {})[k.part] = (z.dmg[k.part] || 0) + dmg; { const d = head ? dmg * 4 : k.part === 'body' ? dmg : dmg * .55; z.hp -= d; net.hit(z.id, d); } if (head) G.st.heads++;
   if (/Arm$/.test(k.part) && z.dmg[k.part] >= 1.9 && !(z.lost || {})[k.part.replace('Arm', 'ForeArm')]) gore.sever(z, k.part.replace('Arm', 'ForeArm'), to);
   if (/Leg$/.test(k.part) && z.dmg[k.part] >= 1.9 && z.kind !== 'c' && z.hp > 0) return cripple(z);
@@ -167,7 +168,7 @@ async function cripple(z) { // 足をやられたら、はって追ってくる
 }
 function fling(o, dir) { const v = new V3(-dir.x * 2 + rnd(-1.5, 1.5), 3.4, -dir.z * 2), f = dt => { v.y -= 9 * dt; o.position.addScaledVector(v, dt); o.rotation.x += dt * 9; o.rotation.z += dt * 6; if (o.position.y < W.ground + .1 && v.y < 0) { v.y *= -.35; v.x *= .5; v.z *= .5; } if ((o.lf = (o.lf || 0) + dt) > 2.4) { W.tick.delete(f); o.free ? o.free() : W.scene.remove(o); } }; W.tick.add(f); }
 async function kill(z, head, dir, pop, part) {
-  z.st0 = z.st; z.dead = 1; z.st = 'dead'; z.wind = 0; G.st.kills++; net.hit(z.id, 99); // 倒したことを相手にも確実に伝える
+  z.st0 = z.st; z.dead = 1; z.st = 'dead'; z.wind = 0; G.st.kills++; { const b = K.blood(); if (b && !G.boss?.dead && ++G.vk >= b) { G.vk = 0; if (G.life > 0 && G.life < maxL()) { G.life++; S.play('item', .4); ui(); } } } net.hit(z.id, 99); // 倒したことを相手にも確実に伝える
   if (z.helmet) { const h = z.helmet; z.helmet = null; W.scene.attach(h); fling(h, new V3(0, 0, 1)); }
   if (head && pop) { S.play('burst', 1, 0, rnd(.9, 1.1)); gore.sever(z, 'head', dir); gore.wall(z.at('Neck'), dir.clone().negate(), 6); } else cry('die' + (rnd(2) | 0), z.root.position, .8, rnd(.8, 1.1));
   // 弾の来た向きと、当たった場所の衝撃を体に渡す
@@ -178,16 +179,24 @@ async function kill(z, head, dir, pop, part) {
 async function fade(z) { if (z.gone) return; await W.anim(1.6, t => z.a.own.uZ.value.y = t); drop(z); }
 function drop(z) { if (z.gone) return; z.gone = 1; G.z = G.z.filter(a => a !== z); G.civ = G.civ.filter(a => a !== z); G.dead = G.dead.filter(a => a !== z); z.a.free(); }
 function damage(n = 1, from) {
-  if (!G.on || G.hold || G.inv > 0 || G.down) return; G.life = Math.max(0, G.life - n); G.inv = 1; G.st.hurt++; W.shake = Math.max(W.shake, .75); const an = from ? bearing(from) : rnd(-.6, .6), sd = Math.abs(Math.sin(an)) > .2 ? Math.sign(Math.sin(an)) : rnd() < .5 ? 1 : -1; W.hitT = 1; W.slowmo = .16; W.knock = -sd * .26; W.pitch = W.tpitch = clamp(W.tpitch + rnd(-.16, -.08), -1.2, 1.2); W.tyaw -= sd * rnd(.10, .2); S.play('hurt', 1); S.play('burst', .5, clamp(-Math.sin(an), -1, 1), .6); S.play('hit', 1, 0, .5); S.duck(.35); clearTimeout(G.dk); G.dk = setTimeout(() => G.on && !G.hold && S.duck(1), 900); buzz([60, 40, 90]); hurt(an, n);
+  if (!G.on || G.hold || G.inv > 0 || G.down) return; G.life = Math.max(0, G.life - n); const lucky = G.life <= 0 && story() && K.n('luck') && !G.lk; if (lucky) { G.life = G.lk = 1; say(tx('lucky'), 2.4); } G.inv = lucky ? 2.5 : 1; G.st.hurt++; W.shake = Math.max(W.shake, .75); const an = from ? bearing(from) : rnd(-.6, .6), sd = Math.abs(Math.sin(an)) > .2 ? Math.sign(Math.sin(an)) : rnd() < .5 ? 1 : -1; W.hitT = 1; W.slowmo = .16; W.knock = -sd * .26; W.pitch = W.tpitch = clamp(W.tpitch + rnd(-.16, -.08), -1.2, 1.2); W.tyaw -= sd * rnd(.10, .2); S.play('hurt', 1); S.play('burst', .5, clamp(-Math.sin(an), -1, 1), .6); S.play('hit', 1, 0, .5); S.duck(.35); clearTimeout(G.dk); G.dk = setTimeout(() => G.on && !G.hold && S.duck(1), 900); buzz([60, 40, 90]); hurt(an, n);
   ui(); if (G.life <= 0) { if (net.live && net.peer && net.peer.l > 0) fallen(); else fail(); }
 }
 // ふたりのとき：倒れても、相手が立っていれば手当てを受けて戻れる
 function fallen() { G.down = 9; G.inv = 1e9; G.fire = 0; arms.away = 1; const d0 = G.dn = (G.dn || 0) + 1; W.anim(.9, t => { if (d0 === G.dn) { W.drop = -.75 * t * t; W.tilt = .38 * t * t; } }); say(tx('downed'), 6); }
 function downStep(dt) { if (!G.down) return; if (!net.live || !net.peer || net.peer.l <= 0 && net.peer.k === net.key) { G.down = 0; G.inv = 0; return fail(); } G.down = Math.max(.001, G.down - dt); if (G.down > .01) return; G.down = 0; G.life = 2; G.inv = 2.5; arms.away = 0; G.dn++; const a = W.drop, b = W.tilt; W.anim(.6, t => { W.drop = a * (1 - t); W.tilt = b * (1 - t); }); if (G.mode === 'ride') ride.again(); else retreat(); wipe(); S.play('item', .7); say(tx('up'), 2); ui(); }
 // 相手の体力と、つながりの表示
-function mateHud() { const on = net.on, p = net.peer; $('#mate').classList.toggle('on', on); if (!on) return; const t = !net.live ? tx('lostp') : p ? '●'.repeat(clamp(p.l, 0, 5)) + '○'.repeat(clamp(5 - p.l, 0, 5)) : '…'; if (t !== G.mh) { G.mh = t; $('#mh').textContent = t; } }
+function mateHud() { const on = net.on, p = net.peer; $('#mate').classList.toggle('on', on); if (!on) return; const t = !net.live ? tx('lostp') : p ? '●'.repeat(clamp(p.l, 0, 9)) + '○'.repeat(clamp(5 - p.l, 0, 5)) : '…'; if (t !== G.mh) { G.mh = t; $('#mh').textContent = t; } }
 function hurtCiv(h, dir) { h.dead = 1; S.play('miss', .7); gore.spray(h.at('Spine1'), dir.clone().negate(), 5, 1.4); damage(1); civFall(h); }
 async function civFall(h) { h.collapse(new V3(rnd(-1, 1), .2, rnd(.4, 1.2)), 'body', { tone: .8 }); await W.wait(1.6); if (h.gone) return; G.dead.push(h); }
+
+// ---- 本編の難しさ（章ごと） ----
+const HARD = { hp: [1.1, 1.3, 1.45, 1.7, 1.95], sp: [1.1, 1.15, 1.18, 1.21, 1.25], wind: [.9, .85, .8, .77, .74], atk: [1, 2, 2, 3, 3], boss: [1, 1.35, 1.5, 1.65, 1.8], more: [1, 2, 2, 3, 2] };
+// 台本に足す敵。場所と番号だけで決まるので、二人の画面で同じになる
+function more(list, i, n) {
+  if (!i && !n) return list; let h = (i * 97 + (+n || 50) * 31 + 7) >>> 0; const r = () => { h = Math.imul(h ^ h >>> 13, 1597334677) + 0x6D2B79F5 >>> 0; return ((h ^ h >>> 16) >>> 0) % 1000 / 1000; }, end = Math.max(...list.map(e => e[3])), k = HARD.more[i] + (n === 'L' ? 1 : 0), out = [...list];
+  for (let j = 0; j < k; j++) { const b = r() < .28, t = ['w', 'r', 'w', 'c', i > 0 ? 'r' : 'w', i > 1 ? 'h' : 'w'][r() * 6 | 0]; out.push([t, b ? 0 : +(r() * 1.4 - .7).toFixed(2), t === 'r' ? b ? 9 : 12 : b ? 5.5 : 8.5, 2.5 + (end + 3) * (j + .4 + r() * .5) / k, b ? 180 : 0]); } return out;
+}
 
 // ---- 出現 ----
 const slotX = s => s * G.C.hw * .8;
@@ -201,8 +210,8 @@ async function spawn(kind, side, dist, ang = 0, extra = {}) {
   const id = G.run, C = G.C, still = kind === 's', name = extra.model || (kind === 'h' ? C.h : C.z[G.zi++ % C.z.length]);
   const a = await W.actor(name, { zombie: true }); if (id !== G.run) { a.free(); return; }
   await gait(a, kind); if (id !== G.run) { a.free(); return; }
-  const z = new Zombie(W, a, still ? 'r' : kind), D = G.ch * .05; z.hp = { w: 4, r: 3, c: 2.5, t: 4, h: 4, s: 3 }[kind]; z.speed = { w: .82, r: 2.5, c: 1.0, t: .9, h: .92, s: 2.7 }[kind] * (1 + D) * rnd(.92, 1.1);
-  a.play('Walk', 0, { w: .72, r: 2.1, c: .1, t: .7, h: .75, s: 2.2 }[kind] * (1 + D) * a.rate); a.mix.update(rnd(1.1));
+  const z = new Zombie(W, a, still ? 'r' : kind), D = G.ch * .05; z.hp = { w: 4, r: 3, c: 2.5, t: 4, h: 4, s: 3 }[kind] * HARD.hp[G.ch]; z.speed = { w: .82, r: 2.5, c: 1.0, t: .9, h: .92, s: 2.7 }[kind] * (1 + D) * HARD.sp[G.ch] * rnd(.92, 1.1);
+  a.play('Walk', 0, { w: .72, r: 2.1, c: .1, t: .7, h: .75, s: 2.2 }[kind] * (1 + D) * HARD.sp[G.ch] * a.rate); a.mix.update(rnd(1.1));
   const P = W.pos, th = -ang * Math.PI / 180, p = a.root.position; if (extra.at) p.copy(extra.at); else p.set(P.x - Math.sin(th) * dist + Math.cos(th) * slotX(side), 0, P.z - Math.cos(th) * dist - Math.sin(th) * slotX(side)); if (!extra.at) p.x = clamp(p.x, P.x - C.hw * 1.5, P.x + C.hw * 1.5);
   if (kind === 'c') { z.prone = 1; z.lean = 1.42; z.lay = .15; }
   z.st = still ? 'still' : 'walk'; z.cool = 0; z.push = 0; z.off = side * .3 || rnd(-.2, .2); z.far = kind === 't' ? dist - 1.5 : 0;
@@ -216,11 +225,11 @@ async function blackout() { // 懐中電灯が切れる
 async function civilian(side, dist, key) {
   const id = G.run, a = await W.actor(G.C.civ, {}); await gait(a, 'civ'); if (id !== G.run) { a.free(); return; }
   const h = new Human(W, a), P = W.pos, p = a.root.position; a.play('Idle', 0, 1.6); p.set(P.x + slotX(side), 0, P.z - dist + 1.2); a.root.rotation.y = Math.atan2(P.x - p.x, P.z - p.z); a.relight(); G.civ.push(h); G.st.civ++; say(tx('help'), 2.4); cry('sob', p, 1);
-  const at = p.clone(); at.x = clamp(at.x + (side > 0 ? -1 : 1) * .7, P.x - G.C.hw, P.x + G.C.hw); at.z -= 3; const z = await spawn('w', side, dist, 0, { at, key }); if (z) { z.prey = h; z.speed = .42 + G.ch * .03; h.hunter = z; }
+  const at = p.clone(); at.x = clamp(at.x + (side > 0 ? -1 : 1) * .7, P.x - G.C.hw, P.x + G.C.hw); at.z -= 3; const z = await spawn('w', side, dist, 0, { at, key }); if (z) { z.hp /= HARD.hp[G.ch]; z.prey = h; z.speed = .42 + G.ch * .03; h.hunter = z; }
 }
 function item(kind, side, dist) {
   const m = prop(make[kind](), .02); m.position.set(W.pos.x + slotX(side), W.ground + .16, W.pos.z - dist); m.rotation.y = rnd(-.5, .5); let look = 0;
-  const it = { m, r: .3, hit() { G.items = G.items.filter(i => i !== it); m.free(); if (kind === 'heart') { G.life = Math.min(MAXLIFE, G.life + 1); say(tx('life'), 1.8); S.play('item', .7); } else { G.shells += 5; say(tx('shotgun'), 1.8); S.play('reload'); } ui(); },
+  const it = { m, r: .3, hit() { G.items = G.items.filter(i => i !== it); m.free(); if (kind === 'heart') { G.life = Math.min(maxL(), G.life + 1); say(tx('life'), 1.8); S.play('item', .7); } else { G.shells += 5; say(tx('shotgun'), 1.8); S.play('reload'); } ui(); },
     step(dt) { const o = W.project(m.position, {}); look = o.d > 0 && Math.hypot(o.x - innerWidth / 2, o.y - innerHeight / 2) < Math.max(46, .4 * o.px) ? look + dt : 0; m.own.uGlow.value.setScalar(.03 + .03 * Math.sin(W.time * 3) + look * .3); if (look > .45) it.hit(); } }; G.items.push(it);
 }
 function toss(group, from, dur, o = {}) {
@@ -238,7 +247,7 @@ W.game = dt => {
   input(dt); if (!G.on || G.hold) return; G.inv = Math.max(0, (G.inv || 0) - dt); if (net.on) { downStep(dt); mateHud(); if (G.hold) return; }
   if (G.mode === 'ride') { if (G.fire) shoot(); ride.step(dt); if ((beat -= dt) < 0) { beat = G.life <= 1 ? .62 : .85; if (G.life <= 2) S.play('heart', .8); } return; }
   mateStep(dt); if (net.on) for (const z of [...G.z]) { if (z.dead || !z.id) continue; const d = net.take(z.id); if (!d) continue; if (z.st === 'still') wake(z); z.hp -= d; z.hit = .7; gore.spray(z.at('Spine1'), new V3(0, .2, 1), 8, 2); if (z.hp <= 0) kill(z, false, new V3(net.host ? .5 : -.5, 0, 1).normalize(), 0, 'body'); } const P = W.pos; G.groan = (G.groan || 0) - dt; if (G.fire) shoot();
-  let atk = G.z.filter(z => z.st === 'wind').length, danger = 0; const max = G.ch > 3 ? 2 : 1, near = G.z.filter(z => !z.dead).sort((a, b) => a.dist - b.dist), dirX = Math.sin(W.yaw), cone = .16; const off = [];
+  let atk = G.z.filter(z => z.st === 'wind').length, danger = 0; const max = HARD.atk[G.ch], near = G.z.filter(z => !z.dead).sort((a, b) => a.dist - b.dist), dirX = Math.sin(W.yaw), cone = .16; const off = [];
   for (const z of near) {
     const r = z.root, p = r.position, head = z.prone ? 1.45 : 0; z.cool -= dt; z.dist = Math.hypot(p.x - P.x, p.z - P.z) - head; const br = Math.abs(bearing(p));
     if (z.helmet) helmetFit(z); if (z.push > .01) { const d = Math.atan2(p.x - P.x, p.z - P.z); p.x += Math.sin(d) * z.push * dt * 1.8; p.z += Math.cos(d) * z.push * dt * 1.8; z.push *= Math.exp(-dt * 7); }
@@ -251,7 +260,7 @@ W.game = dt => {
       if (z.dist > stop) { const tx0 = P.x + Math.sin(u) * rs + Math.cos(u) * z.off, tz0 = P.z + Math.cos(u) * rs - Math.sin(u) * z.off, dx = tx0 - p.x, dz = tz0 - p.z, d = Math.hypot(dx, dz) || 1, v = z.speed * (z.hit > .3 ? .15 : 1) * (z.kind === 'c' ? .75 + .5 * Math.sin(z.t * 8.4) : 1); p.x += dx / d * v * dt; p.z += dz / d * v * dt; if (z.a.now) z.a.now.timeScale = z.kind === 'r' ? 2.1 : z.kind === 'c' ? .1 : .75; }
       else { if (z.a.now) z.a.now.timeScale = .3; if (z.cool <= 0 && (z.far || atk < max)) { z.st = 'wind'; z.t0 = 0; atk++; cry('attack', p, 1, rnd(.85, 1.05)); } }
       if (z.st === 'walk') z.wind *= Math.exp(-dt * 8);
-    } else if (z.st === 'wind') { z.t0 += dt / ((z.far ? 1.1 : z.kind === 'r' ? 1.0 : 1.3) * (br > W.hfov * .5 ? 1.7 : 1)); z.wind = smooth(0, .8, z.t0); if (z.t0 >= 1) { z.st = 'walk'; z.cool = z.far ? 2.6 : 1.4; if (z.far) toss(prop(make.durian(), 0), z.at('RightHand'), 1.8, { arc: .4 }); else { z.wind = 0; damage(1, p); } } }
+    } else if (z.st === 'wind') { z.t0 += dt / ((z.far ? 1.1 : z.kind === 'r' ? 1.0 : 1.3) * (br > W.hfov * .5 ? 1.7 : 1) * HARD.wind[G.ch]); z.wind = smooth(0, .8, z.t0); if (z.t0 >= 1) { z.st = 'walk'; z.cool = z.far ? 2.2 : 1.1; if (z.far) toss(prop(make.durian(), 0), z.at('RightHand'), 1.8, { arc: .4 }); else { z.wind = 0; damage(1, p); } } }
 if (br > W.hfov * .46 && z.dist < 12) { off.push([bearing(p), z.dist, z.st === 'wind' ? z.t0 : 0]); if ((z.ft = (z.ft || 0) - dt) < 0 && z.dist > 1.3) { z.ft = z.kind === 'r' ? .27 : z.kind === 'c' ? .7 : .55; S.play(z.kind === 'c' ? 'fall' : 'step', clamp(3.4 / z.dist, .25, 1.3), panOf(p), z.kind === 'c' ? 1.5 : rnd(.62, .75)); } }
   }
   if (G.boss && !G.boss.dead && G.boss.vis) { const p = G.boss.root.position, a = bearing(p); if (Math.abs(a) > W.hfov * .46) off.push([a, Math.hypot(p.x - P.x, p.z - P.z) * .6, 0]); } threat(off); S.level(G.boss ? 1 : danger);
@@ -278,7 +287,7 @@ let spin = 0; function about() { // すばやく振り向く。いちばん近�
 const hq = new T.Quaternion(), hq2 = new T.Quaternion();
 function helmetFit(z) { if (z.helmet.userData.ok) return; z.helmet.userData.ok = 1; z.B.Head.getWorldQuaternion(hq); z.root.getWorldQuaternion(hq2); z.helmet.quaternion.copy(hq.invert()).multiply(hq2); }
 async function rescue(h) {
-  h.safe = 1; G.st.saved++; say(tx('thx'), 2.4); h.wave = 1; h.fear = 0; h.a.play('Idle', .2); G.life = Math.min(MAXLIFE, G.life + 1); S.play('item', .4); ui(); await W.wait(1.6); if (h.gone) return; h.a.play('Walk', .2, .9); const x = h.root.position.x, z = h.root.position.z; await W.anim(3, t => { h.root.rotation.y = Math.PI * Math.min(1, t * 5); h.root.position.z = z - t * 6; }); if (!h.gone) await W.anim(.8, t => h.a.own.uZ.value.y = t); drop(h);
+  h.safe = 1; G.st.saved++; say(tx('thx'), 2.4); h.wave = 1; h.fear = 0; h.a.play('Idle', .2); G.life = Math.min(maxL(), G.life + 1); S.play('item', .4); ui(); await W.wait(1.6); if (h.gone) return; h.a.play('Walk', .2, .9); const x = h.root.position.x, z = h.root.position.z; await W.anim(3, t => { h.root.rotation.y = Math.PI * Math.min(1, t * 5); h.root.position.z = z - t * 6; }); if (!h.gone) await W.anim(.8, t => h.a.own.uZ.value.y = t); drop(h);
 }
 
 // ---- ボス ----
@@ -286,7 +295,7 @@ const BONE = ['Head', 'Spine2', 'LeftForeArm', 'RightForeArm', 'Spine'];
 const core = (() => { const m = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ transparent: true, depthTest: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: W.u.gT, k: { value: 1 } }, vertexShader: 'varying vec2 u;void main(){u=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 u;uniform float t,k;void main(){float r=length(u)*2.,p=.5+.5*sin(t*7.);float g=exp(-r*r*14.)*1.4+exp(-r*r*4.)*.45;p=pow(p,3.);gl_FragColor=vec4(vec3(.62,.02,.01)*g*(.45+.75*p)*k*smoothstep(1.,.7,r),1.);}' })); m.renderOrder = 9; m.visible = false; W.scene.add(m); return m; })();
 async function boss(C) {
   const c = C.boss, id = G.run, a = await W.actor(c.m, { zombie: true, gain: 1.1 }); if (id !== G.run) { a.free(); return; } await gait(a, c.type === 'bride' ? 'float' : 'h'); live(id);
-  const b = new Boss(W, a, c.type), P = W.pos, bh = c.hp * (net.on ? 1.6 : 1); Object.assign(b, { hp: bh, max: bh, sc: c.sc, wp: new V3(), wi: 0, wk: 0, vis: 1, home: c.wait, float: c.type === 'bride', fy: .55, need: 0, aggro: 0 });
+  const b = new Boss(W, a, c.type), P = W.pos, bh = c.hp * HARD.boss[G.ch] * (net.on ? 1.6 : 1); Object.assign(b, { hp: bh, max: bh, sc: c.sc, wp: new V3(), wi: 0, wk: 0, vis: 1, home: c.wait, float: c.type === 'bride', fy: .55, need: 0, aggro: 0 });
   a.root.scale.setScalar(c.sc); a.own.uZ.value.z = .7; a.play('Walk', 0, .7); a.root.position.set(P.x + (C.s === 2 ? .3 : .2), W.ground, P.z - c.wait - 4); G.boss = b; b.walkT = .35;
   if (c.type === 'cook') { const k = make.knife(); prop(k); b.knife = k; hold(b, k, 1); }
   hud.bar.classList.add('on'); $('#bh').style.width = '100%'; S.music('hunt', .55); G.hold = 0;
@@ -312,7 +321,7 @@ function bossHit(k, dmg, dir) {
   else { b.hp -= dmg * .15; b.hit = .15; gore.spray(k.p, to, 7, 2); S.play('hit', .5); } gore.wound(b, innerWidth / 2, innerHeight / 2, 1); b.a.own.uZ.value.z = Math.min(1, b.a.own.uZ.value.z + .02);
 }
 // 攻撃の輪をボスの上に出しながら、止められるかを待つ
-async function charge(b, dur, need, f) { b.need = need; const id = G.run; let ok = false; await new Promise(done => { let t = 0; const g = dt => { if (id !== G.run) { W.tick.delete(g); return done(); } if (G.hold) return; t += dt / dur; f(Math.min(1, t)); if (b.hp <= 0 || b.need <= 0) ok = true; if (ok || t >= 1) { W.tick.delete(g); done(); } }; W.tick.add(g); }); live(id); return ok; }
+async function charge(b, dur, need, f) { b.need = need; const id = G.run; let ok = false; await new Promise(done => { let t = 0; const g = dt => { if (id !== G.run) { W.tick.delete(g); return done(); } if (G.hold) return; t += dt / (dur * .9); f(Math.min(1, t)); if (b.hp <= 0 || b.need <= 0) ok = true; if (ok || t >= 1) { W.tick.delete(g); done(); } }; W.tick.add(g); }); live(id); return ok; }
 const dirOf = a => [-Math.sin(a), -Math.cos(a)];
 async function back(b, d = .8) { const p = b.root.position, a = p.clone(), P = W.pos; b.ang = b.type === 'hunter' ? rnd(-2.4, 2.4) : rnd(-.18, .18); const [sx, sz] = dirOf(b.ang), x = clamp(P.x + sx * b.home, P.x - G.C.hw * 1.2, P.x + G.C.hw * 1.2), z = P.z + sz * b.home; await W.anim(d, t => { p.x = lerp(a.x, x, smooth(0, 1, t)); p.z = lerp(a.z, z, smooth(0, 1, t)); if (!b.float) b.lift = Math.sin(t * Math.PI) * .5; }); b.lift = 0; }
 async function stagger(b) { S.play('head', 1); W.shake = .5; b.hit = 1.6; b.pose2 = 'wide';  await wait(.45); b.pose2 = null; await back(b); }
@@ -355,7 +364,7 @@ async function dress(C) {
   W.clearFlames(); (G.set || []).forEach(o => o.free()); G.set = []; const N = (await W.light(C.s)).nodes, x0 = C.s === 1 ? -.55 : C.s === 5 ? -.8 : N[0][0];
   for (const [k, x, n, d, r] of C.props) { const z = N[n][2] - d; if (k === 'tuk') { const g = prop(await tuk(1)); g.position.set(x0 + x, W.ground + g.h / 2 - .05, z); g.rotation.set(0, r, 0); W.ambient(C.s, g.position, g.own.uA.value, .8); G.set.push(g); W.flame(x0 + x, W.ground + .35, z, 1.7, 2.6); } else W.flame(x0 + x, W.ground, z, 1.1, 1.7); }
 }
-function cleanup() { G.down = 0; arms.rf = 0; if (ride) ride.stop(); W.light0 = null; W.flat = 0; if (G.mate) { G.mate.free(); G.mate = null; } wipe(); W.hitT = W.low1 = 0; G.dn = (G.dn || 0) + 1; [...G.z, ...G.civ].forEach(drop); G.z = []; G.civ = []; G.dead = []; gore.sweep(); W.torchK = 1; G.fire = 0; arms.rl = 0; S.level(0); threat([]); [...G.shots].forEach(q => q.end()); G.items.forEach(i => i.m.free()); G.items = []; if (G.boss) { G.boss.a.free(); G.boss = null; } core.visible = false; hud.bar.classList.remove('on'); W.tick.clear(); W.bob = W.roll = W.drop = W.tilt = 0; W.nxt = null; W.mv = 0; G.walking = 0; G.busy = 0; spin = 0; hud.rel.classList.remove('spin'); W.paused = 0; }
+function cleanup() { G.down = 0; show('#pick', false); arms.rf = 0; if (ride) ride.stop(); W.light0 = null; W.flat = 0; if (G.mate) { G.mate.free(); G.mate = null; } wipe(); W.hitT = W.low1 = 0; G.dn = (G.dn || 0) + 1; [...G.z, ...G.civ].forEach(drop); G.z = []; G.civ = []; G.dead = []; gore.sweep(); W.torchK = 1; G.fire = 0; arms.rl = 0; S.level(0); threat([]); [...G.shots].forEach(q => q.end()); G.items.forEach(i => i.m.free()); G.items = []; if (G.boss) { G.boss.a.free(); G.boss = null; } core.visible = false; hud.bar.classList.remove('on'); W.tick.clear(); W.bob = W.roll = W.drop = W.tilt = 0; W.nxt = null; W.mv = 0; G.walking = 0; G.busy = 0; spin = 0; hud.rel.classList.remove('spin'); W.paused = 0; }
 const veil = async (on, s = .45) => { show('#veil', on); await new Promise(r => setTimeout(r, s * 1000)); };
 async function prepare(C) {
   G.C = C; W.ground = C.ground; const names = [...new Set([...C.z, C.h, C.civ, ...(C.boss ? [C.boss.m] : []), 'moves', 'arms', 'tuk'])], bar = $('#pb'); let n = 0; const tot = names.length + 2, tick = () => bar.style.width = ++n / tot * 100 + '%'; bar.style.width = '4%';
@@ -370,29 +379,37 @@ async function run(list, id, tag = 'x') { // 出現の台本を流し、全員�
   let left = list.length; for (const [i, e] of list.entries()) W.wait(e[3]).then(async () => { if (id !== G.run) return; try { if (e[0] === 'blackout') await blackout(); else if (e[0] === 'civ') await civilian(e[1], e[2], tag + '.' + i); else if (make[e[0]] && e[0] !== 'helmet') item(e[0], e[1], e[2]); else for (let k = 0; ; k++) try { await spawn(e[0], e[1], e[2], e[4], { key: tag + '.' + i }); break; } catch (x) { if (x instanceof Stop || k > 2) throw x; await wait(.8); } } catch (x) { if (!(x instanceof Stop)) console.error(x); } left--; });
   await until(() => { seek(.08); return left <= 0 && !G.z.some(z => !z.dead) && !G.shots.length; });
 }
-const TAG = { clear: 0 };
+// 章の途中で、強化を1つ選ぶ。二人のときは、それぞれが自分の分を選ぶ
+async function choose(id) {
+  live(id); let got = null, t = 0; const l = K.offer(G.life <= maxL() - 3), row = $('#pl'), ready = performance.now() + 550, own = Object.entries(K.P).map(([k, v]) => tx('k_' + k) + (v > 1 ? ' ×' + v : '')).join('　');
+  row.replaceChildren(...l.map(k => { const b = document.createElement('button'), h = document.createElement('b'), d = document.createElement('span'), m = K.PERK[k] || 0; h.textContent = tx('k_' + k); d.textContent = tx('d_' + k); b.append(h, d); if (m > 1) { const s = document.createElement('i'); s.innerHTML = '<u></u>'.repeat(m); [...s.children].forEach((u, j) => u.className = j < K.n(k) ? 'on' : j === K.n(k) ? 'nx' : ''); b.append(s); } b.dataset.k = k; b.onclick = () => { if (got || performance.now() < ready) return; got = k; b.classList.add('on'); lock(); }; return b; }));
+  $('#po').textContent = own; $('#pt').textContent = ''; G.hold = 1; G.fire = 0; held.clear(); fire.classList.remove('on'); threat([]); unlock(); document.body.className = 'menu'; show('#pick'); S.play('creak', .5); S.duck(.4);
+  await until(() => { t += .08; if (net.on) { const r = Math.ceil(15 - t); $('#pt').textContent = r > 0 ? r : ''; if (r <= 0 && !got) got = l[rnd(3) | 0]; } return got; });
+  if (got === 'heal') G.life = maxL(); else if (got === 'shell') G.shells += 8; else { K.P[got] = K.n(got) + 1; if (got === 'life') G.life = Math.min(maxL(), G.life + 2); if (got === 'mag') G.mag = magN(); }
+  S.play(got === 'heal' || got === 'life' ? 'item' : 'reload', .8); await wait(.35); show('#pick', false); G.hold = 0; document.body.className = 'play'; S.duck(1); G.inv = Math.max(G.inv, 1); ui();
+}
 // 章のあいだに、この先の場所の画像を近い順に全部取っておく
 async function supply(C, id) { for (let n = C.from + 1; n <= C.to && id === G.run; n++) await W.fetchNode(C.s, n).catch(() => {}); }
 // 次の場所の画像がまだなら、止まって見えないように知らせる
 async function arrive(s, n) { let ok = 0, er, t = 0, c = 0; W.loadNode(s, n).then(() => ok = 1, e => { er = e; ok = 1; }); await until(() => { if (!ok && (t += .08) > .8 + c * 3) { c++; say(tx('lnode'), 3.2); } return ok; }); if (er) throw er; }
 async function chapter(i) {
-  const id = ++G.run; cleanup(); const C = CH[i]; G.ch = i; mode('story'); G.zi = 0; G.on = 0; G.hold = 1; G.st = { shots: 0, hits: 0, heads: 0, kills: 0, civ: 0, saved: 0, hurt: 0 }; G.mag = MAG; G.shells = 0; G.inv = 0; G.C = C; ui();
+  const id = ++G.run; cleanup(); const C = CH[i]; G.ch = i; mode('story'); G.zi = 0; G.on = 0; G.hold = 1; G.st = { shots: 0, hits: 0, heads: 0, kills: 0, civ: 0, saved: 0, hurt: 0 }; K.set((save.b || {})[i] || K.given(i)); G.life = maxL(); G.lk = G.vk = 0; G.hs = -1; G.mag = magN(); G.shells = 0; G.inv = 0; G.C = C; ui();
   document.body.className = 'play'; ['#title', '#res', '#over', '#pause', '#fin', '#fail'].forEach(s => show(s, false)); $('#cn').textContent = tx('ch', i + 1); $('#ct').textContent = tx('c' + i); $('#cs').textContent = tx('s' + i); $('#cc').textContent = C.time; show('#card'); S.music('dread', .5);
   const t0 = performance.now(); await prepare(C); live(id); await mateMake(); live(id); const left = 4200 - (performance.now() - t0); if (left > 0) await new Promise(r => setTimeout(r, left)); live(id);
   await sync(0); show('#card', false); show('#veil', false); G.on = 1; G.hold = 0; arms.away = 0; supply(C, id); if (i === 0) say(tx(matchMedia('(hover:none)').matches ? 'how' : 'howm'), 5); await wait(i ? 1 : 3.5);
   for (let n = C.from; n <= C.to; n++) {
     await sync(n + 1); live(id);
     if (n > C.from) { G.walking = 1; await wait(.8); await arrive(C.s, n); await W.walk(C.s, n, 3.1, () => S.play('step', .45, rnd(-.3, .3), rnd(.8, 1.05))); live(id); G.walking = 0; if (n < C.to) W.prefetch(C.s, n + 1);  [...G.items].forEach(q => { if (q.m.position.z > W.pos.z + 1) { G.items = G.items.filter(x => x !== q); q.m.free(); } }); [...G.dead].forEach(z => { if (z.root.position.z > W.pos.z + 5) drop(z); }); }
-    if (n === C.to) { await wait(.6); if (C.boss) await boss(C); else { S.music('hunt', .5); await run(C.last, id, 'L'); S.music('dread', .5); await wait(1.5); } live(id); break; }
-    await run(C.waves[n], id, String(n)); await wait(rnd(.8, 1.8));
+    if (n === C.to) { await wait(.6); if (C.boss) await boss(C); else { S.music('hunt', .5); await run(more(C.last, i, 'L'), id, 'L'); S.music('dread', .5); await wait(1.5); } live(id); break; }
+    await run(more(C.waves[n], i, n), id, String(n)); if (n === C.from + 1 || n === C.to - 1) { await wait(1); await choose(id); await wait(.6); } else await wait(rnd(.8, 1.8));
   }
   if (G.down) { G.down = 0; G.life = 1; W.drop = W.tilt = 0; } G.on = 0; await wait(.6); result(i);
 }
 function rank() { const s = G.st, a = s.shots ? s.hits / s.shots : 0, v = a * 45 + Math.min(1, s.heads / Math.max(1, s.kills)) * 20 + (s.civ ? s.saved / s.civ : 1) * 20 + Math.max(0, 15 - s.hurt * 3); return v >= 82 ? 'S' : v >= 68 ? 'A' : v >= 54 ? 'B' : v >= 40 ? 'C' : 'D'; }
 function result(i) {
-  const s = G.st, last = i === CH.length - 1; save.open = Math.max(save.open, Math.min(CH.length - 1, i + 1)); store(); $('#rk').textContent = rank(); $('#rt').textContent = tx('c' + i) + '　' + tx('clear');
+  const s = G.st, last = i === CH.length - 1; save.open = Math.max(save.open, Math.min(CH.length - 1, i + 1)); if (!last) (save.b ||= {})[i + 1] = K.copy(); store(); $('#rk').textContent = rank(); $('#rt').textContent = tx('c' + i) + '　' + tx('clear');
   rows([['acc', s.shots ? Math.round(s.hits / s.shots * 100) + '%' : '0%'], ['heads', s.heads], ['saved', `${s.saved}/${s.civ}`]]);
-  $('#nx').textContent = tx(last ? 'dawn' : 'next'); $('#nx').onclick = () => { S.init(); if (last) return ending(); if (net.on) return launch('story', i + 1); G.life = MAXLIFE; G.credit = 3; go(i + 1); }; guest('#nx', !last); show('#res'); document.body.className = 'menu'; S.level(0); S.music(last ? 'dawn' : 'dread', .5); unlock();
+  $('#nx').textContent = tx(last ? 'dawn' : 'next'); $('#nx').onclick = () => { S.init(); if (last) return ending(); if (net.on) return launch('story', i + 1); G.credit = 2; go(i + 1); }; guest('#nx', !last); show('#res'); document.body.className = 'menu'; S.level(0); S.music(last ? 'dawn' : 'dread', .5); unlock();
 }
 async function ending() {
   ++G.run; [...G.dead, ...G.z].forEach(drop); show('#res', false); document.body.className = 'fin'; W.clearFlames(); gore.sweep(); arms.on = false; const A = CH[4].look, B = { gFog: [.50, .31, .25], gTint: [1.2, .98, .86], gP: [.85, .95, .0055, 0], gL: [1, 0, .5, .85] };
@@ -404,7 +421,7 @@ function fail() {
 }
 function retreat() { G.z.forEach(z => { if (!z.dead) { z.wind = 0; z.st === 'wind' && (z.st = 'walk'); z.cool = 1.8; const p = z.root.position, a = Math.atan2(p.x - W.pos.x, p.z - W.pos.z), d = Math.max(5.5, z.dist || 0); if (!z.prey) { p.x = clamp(W.pos.x + Math.sin(a) * d, W.pos.x - G.C.hw * 1.5, W.pos.x + G.C.hw * 1.5); p.z = W.pos.z + (Math.cos(a) < 0 ? -1 : 1) * Math.max(4.8, Math.abs(Math.cos(a)) * d); } } }); }
 $('#cy').onclick = () => { net.me.up = (net.me.up || 0) + 1; revive(); };
-function revive() { if (!$('#over').classList.contains('on')) return; G.dn++; G.credit--; G.down = 0; arms.away = 0; W.paused = 0; W.drop = W.tilt = 0; W.shake = W.kick = 0; W.pitch = W.tpitch = -.03; W.yaw = W.tyaw = G.mode === 'ride' ? ride.h : G.boss ? Math.atan2(-(G.boss.root.position.x - W.pos.x), -(G.boss.root.position.z - W.pos.z)) : 0; wipe(); G.life = MAXLIFE; G.mag = G.mode === 'ride' ? RMAG : MAG; G.inv = 2.5; [...G.shots].forEach(q => q.end()); G.mode === 'ride' ? ride.again() : retreat(); G.hold = 0; show('#over', false); document.body.className = 'play'; S.duck(1); ui(); lock(); }
+function revive() { if (!$('#over').classList.contains('on')) return; G.dn++; G.credit--; G.down = 0; arms.away = 0; W.paused = 0; W.drop = W.tilt = 0; W.shake = W.kick = 0; W.pitch = W.tpitch = -.03; W.yaw = W.tyaw = G.mode === 'ride' ? ride.h : G.boss ? Math.atan2(-(G.boss.root.position.x - W.pos.x), -(G.boss.root.position.z - W.pos.z)) : 0; wipe(); G.life = maxL(); G.mag = magN(); G.inv = 2.5; [...G.shots].forEach(q => q.end()); G.mode === 'ride' ? ride.again() : retreat(); G.hold = 0; show('#over', false); document.body.className = 'play'; S.duck(1); ui(); lock(); }
 const go = async i => { try { await chapter(i); } catch (e) { if (e instanceof Stop) return; console.error(e); $('#rf').onclick = () => { S.init(); go(i); }; show('#card', false); show('#fail'); document.body.className = 'menu'; } };
 // ---- 逃走モード ----
 const mode = m => { G.mode = m; document.documentElement.dataset.mode = m; };
@@ -424,7 +441,7 @@ const guard = async f => { try { await f(); } catch (e) { if (e instanceof Stop)
 // ---- ふたり：始めるのは部屋を作った側 ----
 function guest(sel, on) { const g = net.on && !net.host && on; const e = $(sel); e.disabled = g; if (g) e.textContent = tx('waitb'); }
 function launch(m, ch) { if (net.on) { if (!net.host) return; net.start = { mode: m, ch, n: (net.start ? net.start.n : Math.random() * 1e6 | 0) + 1 }; begin(net.start); } else begin({ mode: m, ch }); }
-function begin(g) { S.init(); W.paused = 0; G.life = MAXLIFE; G.credit = g.mode === 'ride' ? 5 : 3; S.duck(1); if (net.on) { net.reset(`${g.mode[0]}${g.ch}.${g.n}`); net.used = {}; net.start0 = g.n % 9973; net.me = { st: -1, l: MAXLIFE, up: 0, f: 0, s: 0 }; } lock(); show('#lobby', false); g.mode === 'ride' ? guard(rideRun) : go(g.ch); }
+function begin(g) { S.init(); W.paused = 0; G.life = MAXLIFE; G.credit = g.mode === 'ride' ? 5 : 2; S.duck(1); if (net.on) { net.reset(`${g.mode[0]}${g.ch}.${g.n}`); net.used = {}; net.start0 = g.n % 9973; net.me = { st: -1, l: MAXLIFE, up: 0, f: 0, s: 0 }; } lock(); show('#lobby', false); g.mode === 'ride' ? guard(rideRun) : go(g.ch); }
 net.onstart = g => { if (g.n === G.sn) return; G.sn = g.n; begin(g); };
 net.onjoin = () => { S.play('item', .6); lobby(); ahead(); }; net.onleave = () => { if (G.on) say(tx('left'), 3); lobby(); };
 function lobby(msg) { const on = net.on, l = net.live; $('#lm').textContent = msg || (!on ? tx('l0') : l ? tx(net.host ? 'lready' : 'waith') : net.full ? tx('lfull') : tx(net.host ? 'lwait' : 'lfind')); $('#lc').textContent = on ? net.code : ''; $('#lc').hidden = !on; $('#lj').hidden = on || !!window.claude; $('#lw').hidden = on || !window.claude; if (window.claude && !on) $('#lm').textContent = tx('lweb'); $('#lx').hidden = !on; $('#ls').hidden = !(on && net.host && l); $('#lk').hidden = !(on && net.host && !l && !window.claude); paint(); }
@@ -488,6 +505,6 @@ document.addEventListener('pointerlockchange', () => { const l = document.pointe
 addEventListener('contextmenu', e => e.preventDefault());
 hud.rel.addEventListener('pointerdown', e => { e.preventDefault(); reload(); }); hud.rel.addEventListener('click', e => e.detail === 0 && reload());
 $('#qt').addEventListener('pointerdown', e => { e.preventDefault(); about(); }); $('#qt').addEventListener('click', e => e.detail === 0 && about());
-addEventListener('keydown', e => { if (e.repeat) return; if (e.code === 'KeyQ') about(); if (e.code === 'KeyR') reload(); if (e.code === 'Space' && G.on && !G.hold) { e.preventDefault(); shoot(); } if (e.code === 'Escape' || e.code === 'KeyP') $('#pause').classList.contains('on') ? pause(false) : pause(true); });
+addEventListener('keydown', e => { if (e.repeat) return; if (/^(Digit|Numpad)[123]$/.test(e.code) && $('#pick').classList.contains('on')) $('#pl').children[e.code.slice(-1) - 1]?.click(); if (e.code === 'KeyQ') about(); if (e.code === 'KeyR') reload(); if (e.code === 'Space' && G.on && !G.hold) { e.preventDefault(); shoot(); } if (e.code === 'Escape' || e.code === 'KeyP') $('#pause').classList.contains('on') ? pause(false) : pause(true); });
 apply(); title();
 Object.assign(window, { G, W, CH, arms, gore, ride, net });

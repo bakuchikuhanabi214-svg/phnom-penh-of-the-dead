@@ -9,7 +9,7 @@
 <meta property="og:image" content="/ogp.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧟</text></svg>">
-<link rel="modulepreload" href="js/main.js?v=2bc928f9">
+<link rel="modulepreload" href="js/main.js?v=5d6784b4">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Moul&family=Noto+Serif+Khmer:wght@600;800&family=Shippori+Mincho+B1:wght@600;800&display=swap">
 <style>
 :root{--c:#d8d0c0;--dim:#8f8879;--r:#7d100b;--k:#040404;--b:"Shippori Mincho B1","Noto Serif Khmer","Hiragino Mincho ProN",serif;--d:"Shippori Mincho B1","Moul","Hiragino Mincho ProN",serif;--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
@@ -34,6 +34,8 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #say{position:absolute;left:0;right:0;top:19%;text-align:center;padding:0 28px;font-size:18px;line-height:1.8;opacity:0;transition:opacity .6s;text-shadow:0 0 8px #000,0 0 3px #000;word-break:auto-phrase;text-wrap:balance}#say.on{opacity:1}
 #lens{position:fixed;inset:0;overflow:hidden;pointer-events:none}#lens canvas{position:absolute;filter:blur(.7px);will-change:transform,opacity}
 /* 重なる画面 */
+#pick{background:linear-gradient(#030303c0,#030303ee);justify-content:center;align-items:center;gap:20px;transition-duration:.35s}#pl{display:grid;width:100%;max-width:400px;border-top:1px solid #d8d0c033}#pl button{display:grid;grid-template-columns:1fr auto;gap:2px 14px;align-items:center;text-align:left;min-height:88px;padding:14px 12px;border-bottom:1px solid #d8d0c033;transition:background .2s}#pl button:active,#pl .on{background:#7d100b}#pl b{font:800 23px/1.4 var(--d)}#pl span{grid-column:1;font-size:15px;line-height:1.6;color:#b9b1a1;word-break:auto-phrase}#pl .on span{color:#efe8da}#pl i{grid-area:1/2/3/3;display:flex;gap:4px}#pl u{width:5px;height:22px;background:#fff2}#pl u.on{background:var(--c)}#pl u.nx{background:#c0261a}#po{max-width:400px;font-size:13px;line-height:1.7;color:var(--dim);text-align:center;min-height:1.7em}#pt{font:800 22px/1 var(--d);color:var(--dim);min-height:22px;font-variant-numeric:lining-nums tabular-nums}
+@media (hover:hover){#pl button:hover{background:#7d100b88}}@media (min-width:700px),(orientation:landscape){#pl{max-width:860px;grid-template-columns:repeat(3,1fr);border:0;gap:1px}#pl button{grid-template-columns:1fr;border:1px solid #d8d0c033;align-content:start;padding:20px 18px;min-height:150px}#pl i{grid-area:auto;margin-top:8px}#po{max-width:860px}}
 .pg{position:fixed;inset:0;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .9s;padding:calc(var(--st) + 28px) 26px calc(var(--sb) + 24px)}.pg.on{opacity:1;pointer-events:auto}
 .bt{min-height:56px;padding:8px 24px;background:var(--r);color:#efe8da;font:800 20px/1.4 var(--d);letter-spacing:.12em;width:100%;max-width:340px}.bt:active{background:#a5140d}a.bt{display:grid;place-items:center;text-decoration:none}a.bt[hidden]{display:none}#lw{letter-spacing:0;font-size:18px}.bt.s{background:none;color:var(--c);font:600 16px/1.4 var(--b);letter-spacing:.04em;min-height:48px}
 #veil{background:var(--k);z-index:1;transition-duration:1.6s}
@@ -75,6 +77,7 @@ h1{font:800 clamp(38px,12.4vw,78px)/1.16 var(--d);color:#e6dfcf;margin-top:3vh;f
 <section id="pause" class="pg"><h2 data-t="pause">一時停止</h2><label class="sl"><span data-t="sens">視点の速さ</span><input type="range" id="sens" min=".4" max="2.4" step=".1"></label><button class="bt" id="rs" data-t="resume">もどる</button><button class="bt s" id="retry" data-t="retry">この章をやり直す</button><button class="bt s" data-home data-t="quit">タイトルへ</button></section>
 <section id="fail" class="pg"><h2 data-t="err"></h2><button class="bt" id="rf" data-t="again">もう一度</button><button class="bt s" data-home data-t="quit">タイトルへ</button></section>
 <section id="fin" class="pg"><div><h2 data-t="end">夜が、明けた。</h2><p data-t="end2"></p></div><button class="bt" data-home data-t="quit">タイトルへ</button></section>
+<section id="pick" class="pg"><h2 data-t="pick">何を持って行く。</h2><div id="pl"></div><p id="po"></p><b id="pt"></b></section>
 <section id="veil" class="pg on"></section>
 <section id="card" class="pg"><div><p id="cn"></p><h2 id="ct"></h2><p id="cs"></p><p id="cc"></p><div class="pr"><i id="pb"></i></div></div></section>
 <button id="bm" aria-label="音"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path class="w" d="M16.500 8.500a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/><path class="x" d="m17 9 5 6M22 9l-5 6"/></svg></button>
@@ -83,5 +86,5 @@ h1{font:800 clamp(38px,12.4vw,78px)/1.16 var(--d);color:#e6dfcf;margin-top:3vh;f
 {const b=document.querySelector('#go'),bad=t=>{if(document.body.classList.contains('boot'))b.textContent=t};let gl=0;try{const c=document.createElement('canvas').getContext('webgl2');gl=!!c;const x=c&&c.getExtension('WEBGL_lose_context');x&&x.loseContext()}catch(e){}
 if(!gl)bad('このブラウザでは3Dを表示できません');else addEventListener('error',e=>{if(e.target&&e.target.tagName==='SCRIPT'){b.style.pointerEvents='auto';b.onclick=()=>location.reload();bad('読み込めませんでした。もう一度')}},true)}
 </script>
-<script type="module" src="js/main.js?v=2bc928f9"></script>
+<script type="module" src="js/main.js?v=5d6784b4"></script>
 </body></html>
