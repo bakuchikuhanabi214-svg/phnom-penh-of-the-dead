@@ -191,11 +191,11 @@ function hurtCiv(h, dir) { h.dead = 1; S.play('miss', .7); gore.spray(h.at('Spin
 async function civFall(h) { h.collapse(new V3(rnd(-1, 1), .2, rnd(.4, 1.2)), 'body', { tone: .8 }); await W.wait(1.6); if (h.gone) return; G.dead.push(h); }
 
 // ---- 本編の難しさ（章ごと） ----
-const HARD = { hp: [1.1, 1.3, 1.45, 1.7, 1.95], sp: [1.1, 1.15, 1.18, 1.21, 1.25], wind: [.9, .85, .8, .77, .74], atk: [1, 2, 2, 3, 3], boss: [1, 1.35, 1.5, 1.65, 1.8], more: [1, 2, 2, 3, 2] };
+const HARD = { hp: [1.1, 1.3, 1.45, 1.7, 1.95], sp: [1.1, 1.15, 1.18, 1.21, 1.25], wind: [.9, .85, .8, .77, .74], atk: [1, 2, 2, 3, 3], boss: [1, 1.35, 1.5, 1.6, 1.6], more: [1, 2, 2, 3, 2] };
 // 台本に足す敵。場所と番号だけで決まるので、二人の画面で同じになる
 function more(list, i, n) {
-  if (!i && !n) return list; let h = (i * 97 + (+n || 50) * 31 + 7) >>> 0; const r = () => { h = Math.imul(h ^ h >>> 13, 1597334677) + 0x6D2B79F5 >>> 0; return ((h ^ h >>> 16) >>> 0) % 1000 / 1000; }, end = Math.max(...list.map(e => e[3])), k = HARD.more[i] + (n === 'L' ? 1 : 0), out = [...list];
-  for (let j = 0; j < k; j++) { const b = r() < .28, t = ['w', 'r', 'w', 'c', i > 0 ? 'r' : 'w', i > 1 ? 'h' : 'w'][r() * 6 | 0]; out.push([t, b ? 0 : +(r() * 1.4 - .7).toFixed(2), t === 'r' ? b ? 9 : 12 : b ? 5.5 : 8.5, 2.5 + (end + 3) * (j + .4 + r() * .5) / k, b ? 180 : 0]); } return out;
+  if (!i && !n) return list; let h = (i * 97 + (+n || 50) * 31 + 7) >>> 0; const r = () => { h = Math.imul(h ^ h >>> 13, 1597334677) + 0x6D2B79F5 >>> 0; return ((h ^ h >>> 16) >>> 0) % 1000 / 1000; }, end = Math.max(...list.map(e => e[3])), far = list.some(e => e[0] === 't'), k = HARD.more[i] + (n === 'L' ? 1 : 0), out = [...list];
+  for (let j = 0; j < k; j++) { const b = r() < .28, t = ['w', 'r', 'w', 'c', i > 0 ? 'r' : 'w', i > 1 && !far ? 'h' : 'w'][r() * 6 | 0]; out.push([t, b ? 0 : +(r() * 1.4 - .7).toFixed(2), t === 'r' ? b ? 9 : 12 : b ? 5.5 : 8.5, (far ? 7 : 2.5) + (end + 3) * (j + .4 + r() * .5) / k, b ? 180 : 0]); } return out;
 }
 
 // ---- 出現 ----
