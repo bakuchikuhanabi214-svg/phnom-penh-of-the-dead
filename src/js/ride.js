@@ -9,7 +9,7 @@ import { launcher } from './arms.js';
 import * as S from './audio.js';
 const CR = ['cr_m10', 'cr_m16', 'cr_biz', 'cr_f02', 'cr_nurse'], FULL = ['z_m10', 'z_m16', 'z_biz', 'z_f02', 'z_nurse'], HGT = [1, 1.02, 1, .97, .98];
 export const RMAG = 30; export const RNAMES = [...CR, ...FULL, 'b_cook', 'z_m11', 'moves', 'arms'];
-const LOOK = { gFog: [.013, .016, .025], gTint: [.93, .96, 1.04], gP: [.80, 1.0, .0062, 0], gL: [1.28, 0, 1, .62] };
+const LOOK = { gFog: [.030, .031, .040], gTint: [.95, .97, 1.03], gP: [.86, 1.0, .0050, 0], gL: [1.28, 0, 1, .62] };
 // 武器。n:弾数（0＝弾倉式で無限） ms:間隔 d:威力
 export const WP = { ak: { g: 2, ms: 92, d: 1 }, lmg: { g: 3, n: 90, ms: 74, d: 1.35 }, sg: { g: 1, n: 12, ms: 560, d: 1.15 }, rl: { g: 4, n: 4, ms: 1150, d: 0 } };
 const a3 = new V3(), b3 = new V3(), c3 = new V3(), UP = new V3(0, 1, 0), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -28,7 +28,7 @@ export class Ride {
   async start(id, live, seed = 7) { // 並びは乱数の種で決まるので、二人の画面で同じ敵が出る
     const W = this.W, c = this.city; this.id = id; this.rs = seed * 7919 % 2147483647 || 7; this.r = (a = 1, b = 0) => { this.rs = this.rs * 16807 % 2147483647; return b + (a - b) * this.rs / 2147483647; };
     Object.assign(this, { s: 6, v: 0, t: 0, z: [], cl: [], rag: [], n: 0, next: 14, big: null, w: 'ak', sp: null, am: RMAG, rk: [], bombs: [], bigs: c.st ? [720, 1400, 2080] : [640, 1420, c.sMon + 250], stall: c.st ? [470, 1230, 1850] : [430, 1090, 1700], jam: 0, side: c.side.map(q => [...q]).sort((p, q) => p[0] - q[0]), si: 0, boom: {}, end: 0, kills: 0, mag: RMAG, hl: 0, seat: this.net.on && !this.net.host ? .37 : this.net.on ? -.37 : 0, tell: {} }); this.G.mag = RMAG;
-    for (const n in LOOK) W.u[n].value.fromArray(LOOK[n]); W.torch = 3.1; W.ground = 0; this.place(0); this.yb = this.h; W.yaw = W.tyaw = this.h; W.pitch = W.tpitch = -.05; W.clearFlames(); c.obs.filter(o => o.burn).forEach(o => { const p = c.pos(o.s, o.l); W.flame(p.x, .5, p.z, 1.9, 2.8); });
+    for (const n in LOOK) W.u[n].value.fromArray(LOOK[n]); W.torch = 1.45; W.ground = 0; this.place(0); this.yb = this.h; W.yaw = W.tyaw = this.h; W.pitch = W.tpitch = -.05; W.clearFlames(); c.obs.filter(o => o.burn).forEach(o => { const p = c.pos(o.s, o.l); W.flame(p.x, .5, p.z, 1.9, 2.8); });
     { const q = c.len / 2580, v = c.st ? [[190, 'm'], [330, 'M'], [560, 't'], [800, 'M', 2], [1010, 'm', 2], [1160, 't'], [1330, 'M', 2], [1560, 'M', 3], [1760, 't'], [1960, 'M', 2], [2190, 't'], [2260, 'M', 2]] : [[250, 'm'], [520, 'M'], [820, 'm', 2], [1000, 't'], [1220, 'M', 2], [1580, 'M', 2], [1780, 't'], [2000, 'M', 3], [2280, 't']], b = c.st ? [[120, 'sg'], [420, 'lmg'], [690, 'rl'], [960, 'sg'], [1120, 'rl'], [1450, 'lmg'], [1720, 'rl'], [2030, 'lmg'], [2170, 'rl']] : [[170, 'sg'], [470, 'lmg'], [760, 'rl'], [960, 'rl'], [1300, 'lmg'], [1540, 'sg'], [1740, 'rl'], [2060, 'lmg'], [2240, 'rl']]; this.rd.start(v, b); }
     this.gasSet(); for (let i = 0; i < 40; i++) this.spawn(-this.r(58, 20), this.r(6.4, -6.4), this.r(11, 9.2)); if (this.net.on && !this.mate) this.mate = await Mate.make(W, this.prop, 'c_m20'); if (this.mate) { this.mate.sit = 1; this.mate.float = true; this.mate.f = -1; this.mate.shot = p => S.play('rifle', .42, clamp(-Math.sin(wrap(Math.atan2(-(p.x - W.pos.x), -(p.z - W.pos.z)) - W.yaw)), -1, 1), rnd(.95, 1.05)); }
     this.step(.001);

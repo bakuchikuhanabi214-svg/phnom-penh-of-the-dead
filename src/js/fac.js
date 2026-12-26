@@ -1,0 +1,49 @@
+// 通りに面した建物。奥まったベランダ、手すり、看板、日よけを本当の形で作り、質感は焼いた絵を貼る
+const K = 4096, J = 2048, U = 512 / 4.5, TOP = { shop: 0, back: 410, flush: 763, misc: 1116, rail: 1469 }, HH = { shop: 3.6, back: 3.1, flush: 3.1, misc: 3.1, rail: 1.1 };
+export const cell = (r, k, a0 = 0, b0 = 0, a1 = 4.5, b1 = HH[r]) => { const y = TOP[r], h = HH[r]; return [(k * 512 + a0 * U + .9) / K, (y + (h - b0) * U - .9) / J, (k * 512 + a1 * U - .9) / K, (y + (h - b1) * U + .9) / J]; };
+export const strip = (a0, b0, a1, b1) => [(2048 + a0 * U) / K, (1594 + (2.2 - b0) * U) / J, (2048 + a1 * U) / K, (1594 + (2.2 - b1) * U) / J];
+export const sign = i => [((i % 4) * 512 + 1) / K, (1594 + (i >> 2) * 102 + 101) / J, ((i % 4) * 512 + 511) / K, (1594 + (i >> 2) * 102 + 1) / J];
+export const flag = i => [(2048 + i * 192 + 1) / K, (1844 + 127) / J, (2048 + i * 192 + 191) / K, 1845 / J];
+const blade = i => { const x0 = (2048 + i * 304 + 1) / K, x1 = (2048 + i * 304 + 303) / K, y0 = 1973 / J, y1 = 2047 / J; return [[x0, y0], [x0, y1], [x1, y1], [x1, y0]]; }; // 左下 右下 右上 左上
+export const PLB = cell('misc', 5, 1, 1, 2.4, 2.4);
+const TONES = [[1, .97, .88], [.98, .79, .47], [.94, .93, .91], [.92, .60, .41], [.78, .89, .80], [.94, .87, .70], [.70, .70, .68], [.98, .90, .74], [.80, .85, .92]];
+const WARM = [1, .74, .42], COOL = [.80, 1, .92];
+// p: 左端、q: 右端（道から見て）、n: 外向き。H0: 裏の建物の高さ
+export function row(C, b, p, q, n, dep, R, pick, st) {
+  if ((q[0] - p[0]) * n[2] - (q[1] - p[1]) * n[0] < 0) [p, q] = [q, p];
+  const l = Math.hypot(q[0] - p[0], q[1] - p[1]), u = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], N = Math.max(1, Math.round(l / 4.5)), w = l / N; let i = 0;
+  while (i < N) { const m = Math.min(N - i, R() < .5 ? 1 : R() < .75 ? 2 : 3); slice(C, b, [p[0] + u[0] * w * i, p[1] + u[1] * w * i], u, n, w, m, dep, R, pick, st); i += m; }
+}
+function slice(C, b, o, u, n, w, m, dep, R, pick, st) {
+  const W = w * m, P = (a, y, d) => [o[0] + u[0] * a + n[0] * d, y, o[1] + u[1] * a + n[2] * d], tone = pick(TONES).map(v => v * R(1.04, .90)), acc = pick([tone, tone, [1, .98, .93], [.52, .20, .15], [.95, .93, .88]]), fl = st ? pick([3, 4, 4, 5, 5, 6]) : pick([3, 3, 4, 4, 5]), G = 3.6, F = 3.1, H = G + F * (fl - 1);
+  const X = [u[0], 0, u[1]], XN = [-u[0], 0, -u[1]], UP = [0, 1, 0], DN = [0, -1, 0], T = [...tone, 0], A = [...acc, 0];
+  const face = (a0, y0, a1, y1, d, t, c, k0 = 0, k1 = k0) => b.quadD(P(a0, y0, d), P(a1, y0, d), P(a1, y1, d), P(a0, y1, d), n, t, c, k0, k0, k1, k1);
+  const side = (a, y0, y1, d0, d1, s, t, c, k0 = 0, k1 = k0) => b.quadD(P(a, y0, d0), P(a, y0, d1), P(a, y1, d1), P(a, y1, d0), s > 0 ? X : XN, t, c, k0, k1, k1, k0);
+  const flat = (y, a0, a1, d0, d1, up, t, c, k0 = 0, k1 = k0) => b.quadD(P(a0, y, d0), P(a1, y, d0), P(a1, y, d1), P(a0, y, d1), up > 0 ? UP : DN, t, c, k0, k0, k1, k1);
+  const bx = (a0, y0, a1, y1, d0, d1, c, t = PLB, k = 0) => { face(a0, y0, a1, y1, d1, t, c, k); side(a0, y0, y1, d0, d1, -1, t, c, k); side(a1, y0, y1, d0, d1, 1, t, c, k); flat(y1, a0, a1, d0, d1, 1, t, c, k); flat(y0, a0, a1, d0, d1, -1, t, c, k + .3); };
+  const BK = () => { const k = R(8) | 0; return k === 7 && R() < .6 ? 5 : k; }, cut = c => [...c, -5], lum = pr => R() < pr ? (R() < .68 ? .6 : R() < .8 ? .8 : .95) : 0;
+  // --- 1階：店 ---
+  for (let i = 0; i < m; i++) { const k = R(8) | 0, a0 = i * w, open = k !== 1 && k !== 6, on = open && R() < (st ? .46 : .30) ? (k === 4 || k === 3 || k === 2 ? .6 : R() < .85 ? .8 : .95) : 0; face(a0, 0, a0 + w, G, 0, cell('shop', k), [...tone, on]); if (on && on < .9) { const g = P(a0 + w / 2, 0, 2.2); C.glow.push([g[0], g[2], k === 4 ? [1, .45, .25] : on < .7 ? WARM : COOL, .42, 1.7]); }
+    const r = R(); if (r < .70) { const e = R(1.9, 1.2), y0 = 2.68, y1 = y0 - .50 - R(.25), t = pick([strip(0, .06, 2.16, 1.6), strip(2.36, .1, 4.4, 1.55), strip(4.7, .1, 8.8, 1.5), strip(4.7, .1, 8.8, 1.5), strip(9.1, .1, 11.1, 1.55)]), z0 = a0 + .06, z1 = a0 + w - .06, nn = [n[0] * .4, .9, n[2] * .4]; b.quadD(P(z0, y1, e), P(z1, y1, e), P(z1, y0, .05), P(z0, y0, .05), nn, t, [1, 1, 1, -5], 0, 0, .15, .15); for (const z of [z0 + .05, z1 - .05]) b.quadD(P(z, y1 - .02, e - .03), P(z + .03, y1 - .02, e - .03), P(z + .03, y1 + .02, .03), P(z, y1 + .02, .03), UP, PLB, [.25, .25, .25, 0], 0, 0, 0, 0); } }
+  // 看板
+  { let i = 0; while (i < m) { const g = Math.min(m - i, R() < .7 ? 1 : 2), r = R(); if (r < .84) { const a0 = i * w + .12, a1 = (i + g) * w - .12, h = Math.min(.80, (a1 - a0) / 4.8), y0 = 2.72, k = R(16) | 0, on = R() < (st ? .40 : .22); bx(a0 - .04, y0 - .04, a1 + .04, y0 + h + .04, 0, .20, [.16, .16, .17, 0]); face(a0, y0, a1, y0 + h, .215, sign(k), [1, 1, 1, on ? (R() < .2 ? -8 : -7) : -6]); if (on) { const g2 = P((a0 + a1) / 2, 0, 2); C.glow.push([g2[0], g2[2], [1, .82, .66], .26, 3.2]); } } i += g; } }
+  if (st ? R() < .55 : R() < .3) { const a = pick([.25, W - .25]), k = R(6) | 0, on = R() < .5, y0 = R(5.2, 4.3), hh = 2.7, ww = hh / 4, c = [1, 1, 1, on ? (R() < .3 ? -8 : -7) : -6], q = blade(k); for (const s of [-1, 1]) { const z = a + s * .07, c4 = [P(z, y0, s < 0 ? .25 : .25 + ww), P(z, y0, s < 0 ? .25 + ww : .25), P(z, y0 + hh, s < 0 ? .25 + ww : .25), P(z, y0 + hh, s < 0 ? .25 : .25 + ww)]; b.quadU(...c4, s < 0 ? XN : X, q, c); } bx(a - .065, y0 - .03, a + .065, y0 + hh + .03, .22, .28 + ww, [.12, .12, .13, 0]); if (on) { const g2 = P(a, 0, 1.6); C.glow.push([g2[0], g2[2], k === 1 ? [1, .25, .55] : [1, .8, .6], .3, 4.5]); } }
+  // --- 上の階 ---
+  const kind = R() < .48 ? 'rec' : R() < .55 ? 'cant' : 'flush', rk = pick([0, 0, 0, 1, 2, 3, 4, 5, 6]), b0 = BK(), f0 = R(8) | 0, pr = st ? .26 : .17, dp = R(1.35, 1.0), RT = cell('rail', rk, 0, 0, 4.5, .955);
+  for (let f = 1; f < fl; f++) { const y = G + F * (f - 1), top = f === fl - 1, kd = kind !== 'flush' && R() < .10 ? 'flush' : kind;
+    for (let i = 0; i < m; i++) { const a0 = i * w, a1 = a0 + w, on = lum(pr);
+      if (kd === 'rec') { const k = R() < .6 ? b0 : BK(), cg = R() < .10; face(a0, y, a1, y + F, -dp, cell('back', k), [...tone, on], .25, .55); flat(y + .02, a0, a1, -dp, 0, 1, PLB, [.52, .42, .36, 0], .35, .1); flat(y + F - .32, a0, a1, -dp, 0, -1, PLB, T, .55, .35);
+        const z = i ? .10 : .16; face(a0, y, a0 + z, y + F, 0, PLB, A); side(a0 + z, y, y + F, -dp, 0, 1, PLB, T, .55, .2); const z1 = i < m - 1 ? .10 : .16; face(a1 - z1, y, a1, y + F, 0, PLB, A); side(a1 - z1, y, y + F, -dp, 0, -1, PLB, T, .55, .2);
+        if (rk !== 1 && rk !== 4 && i === 0 && m > 1) 0; face(a0, y + 1.0 + 1.78, a1, y + F, .0, PLB, T); bx(a0, y - .10, a1, y + .10, 0, .10, A);
+        b.quadD(P(a0 + z, y + .08, -.05), P(a1 - z1, y + .08, -.05), P(a1 - z1, y + 1.05, -.05), P(a0 + z, y + 1.05, -.05), n, RT, cut(rk === 1 || rk === 2 || rk === 4 ? [1, 1, 1] : acc), 0, 0, 0, 0); if (cg) b.quadD(P(a0 + z, y + .1, -.02), P(a1 - z1, y + .1, -.02), P(a1 - z1, y + F - .33, -.02), P(a0 + z, y + F - .33, -.02), n, cell('rail', 7, 0, 0, 4.5, .95), cut([1, 1, 1]), 0, 0, 0, 0); }
+      else if (kd === 'cant') { const k = R() < .6 ? b0 : BK(), e = R() < .5 ? 1.0 : .8; face(a0, y, a1, y + F, 0, cell('back', k), [...tone, on], .10, top ? .05 : .35); bx(a0 + .05, y - .16, a1 - .05, y + .02, 0, e, A); const c = cut(rk === 1 || rk === 2 || rk === 4 ? [1, 1, 1] : acc); b.quadD(P(a0 + .08, y + .02, e - .05), P(a1 - .08, y + .02, e - .05), P(a1 - .08, y + 1.0, e - .05), P(a0 + .08, y + 1.0, e - .05), n, RT, c, 0, 0, 0, 0); for (const [z, s] of [[a0 + .08, -1], [a1 - .08, 1]]) b.quadD(P(z, y + .02, 0), P(z, y + .02, e - .05), P(z, y + 1.0, e - .05), P(z, y + 1.0, 0), s > 0 ? X : XN, cell('rail', rk, 0, 0, .95, .955), c, 0, 0, 0, 0); if (top && R() < .6) bx(a0, y + 2.7, a1, y + 2.8, 0, e + .1, A); }
+      else { const k = R() < .65 ? f0 : R(8) | 0; face(a0, y, a1, y + F, 0, cell('flush', k), [...tone, on], 0, .10); bx(a0, y - .10, a1, y + .04, 0, .09, A); if (R() < .45) { const x = a0 + R(w - 1.2, .3), yy = y + R(.5, .25); bx(x, yy, x + .82, yy + .56, .04, .36, [.80, .80, .77, 0]); face(x, yy, x + .82, yy + .56, .365, cell('back', 6, 2.2, 2.25, 3.02, 2.83), [1, 1, 1, 0]); } } } }
+  // --- 横の壁と屋根 ---
+  for (const [a, s] of [[0, -1], [W, 1]]) for (let y = 0; y < H - .1; y += F) { const e = Math.min(H, y + F); side(a, y, e, -dep, 0, s, cell('misc', R() < .22 ? 3 : 5, 0, 0, 4.5, e - y), [...tone.map(v => v * .86), lum(.10)], 0, 0); }
+  flat(H, 0, W, -dep, 0, 1, PLB, [.42, .41, .39, 0]); { const r = R(), t = rk === 1 || rk === 2 || rk === 4 ? 0 : rk;
+    if (r < .22) { for (let i = 0; i < m; i++) { const a0 = i * w, c = a0 + w / 2, y1 = H + 1.7; b.triD(P(a0, H, .02), P(a0 + w, H, .02), P(c, y1, .02), n, PLB, T); for (const [z, s] of [[a0 - .1, 1], [a0 + w + .1, -1]]) b.quadD(P(z, H - .12, .35), P(z, H - .12, -4), P(c, y1 + .05, -4), P(c, y1 + .05, .35), [-u[0] * s * .6, .8, -u[1] * s * .6], cell('misc', 6), [1, 1, 1, -1], 0, 0, 0, 0); } }
+    else { bx(0, H - .06, W, H + .16, -.1, .16, A); for (let i = 0; i < m; i++) b.quadD(P(i * w, H + .15, .02), P(i * w + w, H + .15, .02), P(i * w + w, H + 1.05, .02), P(i * w, H + 1.05, .02), n, cell('rail', t, 0, 0, 4.5, .955), cut(acc), 0, 0, 0, 0);
+      if (r < .55) { const y = H + 2.6; b.quadD(P(.1, y - .3, .3), P(W - .1, y - .3, .3), P(W - .1, y, -3.6), P(.1, y, -3.6), UP, strip(4.7, .1, 8.8, 1.5), [1, 1, 1, -5], 0, 0, 0, 0); for (let i = 0; i <= m; i++) bx(Math.min(W - .16, i * w + .1), H, Math.min(W - .1, i * w + .16), y - .3, -.05, .01, [.3, .3, .3, 0]); }
+      if (r > .4 && r < .8) { const c = P(R(W - 1.2, 1.2), 0, -3); b.cyl(c[0], H, c[2], .06, .06, 1.1, 4, [.3, .3, .3, 0], PLB); b.cyl(c[0], H + 1.1, c[2], .62, .62, 1.3, 14, [1.1, 1.12, 1.15, 0], PLB); b.cyl(c[0], H + 2.4, c[2], .62, .08, .22, 14, [1, 1, 1.05, 0], PLB); }
+      if (R() < .35) { const c = P(R(W - .5, .5), 0, -1.2); b.box(c[0], H + 2, c[2], .035, 4, .035, 0, [.2, .2, .2, 0], PLB); for (let i = 0; i < 4; i++) b.box(c[0], H + 3 + i * .28, c[2], 1.2 - i * .2, .025, .025, .4, [.2, .2, .2, 0], PLB); } } }
+}

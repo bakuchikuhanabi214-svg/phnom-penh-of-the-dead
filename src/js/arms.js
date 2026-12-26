@@ -7,7 +7,7 @@ const cyl = (g, M, x, y, z, r, l, n = 14, r2 = r) => { const o = new T.Mesh(new 
 // 横から見た形 [z,y] を、角を丸めて厚みをつける
 const side = (g, M, pts, w, bev = .003, hole) => { const sh = new T.Shape(pts.map(p => new T.Vector2(p[0], p[1]))); if (hole) sh.holes.push(new T.Path(hole.map(p => new T.Vector2(p[0], p[1])))); const e = new T.ExtrudeGeometry(sh, { depth: w - bev * 2, bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelOffset: -bev, bevelSegments: 3, curveSegments: 8 }); e.translate(0, 0, -(w - bev * 2) / 2); e.rotateY(-Math.PI / 2); const o = new T.Mesh(e, M); g.add(o); return o; };
 const bar = (g, M, w, h, z0, z1, y, r = .005) => { const a = w / 2, b = h / 2, sh = new T.Shape(); sh.moveTo(-a, -b); sh.lineTo(a, -b); sh.lineTo(a, b - r); sh.quadraticCurveTo(a, b, a - r, b); sh.lineTo(-a + r, b); sh.quadraticCurveTo(-a, b, -a, b - r); sh.closePath(); const e = new T.ExtrudeGeometry(sh, { depth: z1 - z0 - .003, bevelEnabled: true, bevelThickness: .0015, bevelSize: .0012, bevelOffset: -.0012, bevelSegments: 2, curveSegments: 6 }); e.translate(0, y, z0 + .0015); const o = new T.Mesh(e, M); g.add(o); return o; };
-function pistol() { // 原点＝握り。銃口は -z
+function pistol0() { // 原点＝握り。銃口は -z
   const g = new T.Group(), s = m('#1c1d1f', .36, .75), f = m('#141416', .55, .3), k = m('#080809', .85, 0), b = m('#5a5e63', .28, .9), w = m('#2a1a10', .6, 0), sl = new T.Group();
   bar(sl, s, .0255, .030, -.156, .030, .0625); for (const x of [-1, 1]) for (let i = 0; i < 7; i++) box(sl, k, x * .0128, .062, .0245 - i * .0046, .0008, .023, .0019);
   box(sl, b, .0129, .0665, -.052, .0008, .013, .042); box(sl, k, 0, .0795, -.146, .0032, .006, .007); box(sl, k, -.0068, .0800, .021, .0062, .0065, .007); box(sl, k, .0068, .0800, .021, .0062, .0065, .007); for (const x of [-.0068, .0068]) box(sl, m('#7f8a70', .5, 0), x, .0800, .0248, .0022, .0022, .0006); cyl(sl, b, 0, .064, -.1595, .0072, .009); cyl(sl, k, 0, .064, -.1645, .005, .002); g.add(sl); g.slide = sl;
@@ -17,14 +17,14 @@ function pistol() { // 原点＝握り。銃口は -z
   bar(g, f, .022, .020, -.140, -.076, .022, .004); cyl(g, b, 0, .022, -.143, .0092, .008); const l = new T.Mesh(new T.CircleGeometry(.0078, 16).rotateY(Math.PI), new T.MeshBasicMaterial({ color: '#fff6dc' })); l.position.set(0, .022, -.1474); g.add(l);
   g.muz = new V3(0, .064, -.2); return g;
 }
-function shotgun() {
+function shotgun0() {
   const g = new T.Group(), s = m('#101113', .38, .7), w = m('#3a2113', .55, 0), k = m('#0d0d0e', .8, 0), p = new T.Group();
   bar(g, s, .036, .052, -.19, .012, .048, .010); cyl(g, s, 0, .062, -.42, .0115, .52); cyl(g, s, 0, .034, -.38, .0125, .42); cyl(g, k, 0, .062, -.682, .009, .006); cyl(g, s, 0, .078, -.67, .003, .008); box(g, k, .0185, .054, -.09, .002, .020, .07);
   cyl(p, w, 0, .034, -.285, .0215, .15, 12); for (let i = 0; i < 6; i++) cyl(p, k, 0, .034, -.345 + i * .022, .0222, .003, 12); g.add(p); g.slide = p; g.pump = 1;
   side(g, w, [[-.012, .024], [-.006, -.046], [.002, -.056], [.036, -.058], [.038, -.046], [.030, .000], [.060, .020], [.262, .012], [.262, -.070], [.250, -.070], [.075, -.012], [.050, .044], [.000, .046]].slice(0, 6).concat([[.030, .024]]), .028, .005); side(g, w, [[.004, .022], [.060, .016], [.262, -.070], [.262, .040], [.070, .056], [.004, .060]], .032, .007); box(g, k, 0, -.015, .266, .034, .114, .010); const tg = new T.Mesh(new T.TorusGeometry(.02, .003, 6, 16, Math.PI).rotateY(Math.PI / 2).rotateX(Math.PI), k); tg.position.set(0, .022, -.03); g.add(tg);
   cyl(g, k, 0, .034, -.60, .013, .05); const l = new T.Mesh(new T.CircleGeometry(.010, 16).rotateY(Math.PI), new T.MeshBasicMaterial({ color: '#fff6dc' })); l.position.set(0, .034, -.6262); g.add(l); g.muz = new V3(0, .062, -.74); return g;
 }
-function rifle() { // 木製の握りと弾倉が曲がった突撃銃
+function rifle0() { // 木製の握りと弾倉が曲がった突撃銃
   const g = new T.Group(), s = m('#141517', .42, .7), w = m('#4a2614', .5, 0), k = m('#0b0b0c', .8, .1), b = m('#4a4d52', .3, .9), bolt = new T.Group(), mg = new T.Group();
   bar(g, s, .034, .046, -.205, .062, .046, .004); { const c = new T.Mesh(new T.CylinderGeometry(.0165, .0165, .235, 16, 1, false, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2), s); c.position.set(0, .068, -.062); g.add(c); for (let i = 0; i < 6; i++) { const r = new T.Mesh(new T.TorusGeometry(.0168, .0012, 5, 14, Math.PI), s); r.position.set(0, .068, -.15 + i * .035); g.add(r); } }
   side(g, w, [[-.215, .068], [-.215, .026], [-.30, .020], [-.415, .027], [-.415, .066]], .044, .008); bar(g, w, .032, .026, -.40, -.225, .088, .011); for (let i = 0; i < 4; i++) box(g, k, 0, .046, -.255 - i * .035, .0455, .006, .018);
@@ -35,7 +35,7 @@ function rifle() { // 木製の握りと弾倉が曲がった突撃銃
   { const t = new T.Mesh(new T.TorusGeometry(.021, .0028, 6, 16, Math.PI).rotateY(Math.PI / 2).rotateX(Math.PI), k); t.position.set(0, .022, -.028); g.add(t); box(g, b, 0, .014, -.026, .005, .018, .004, -.25); }
   cyl(g, k, .026, .044, -.36, .012, .07); const l = new T.Mesh(new T.CircleGeometry(.0095, 16).rotateY(Math.PI), new T.MeshBasicMaterial({ color: '#fff6dc' })); l.position.set(.026, .044, -.3962); g.add(l); g.muz = new V3(0, .052, -.76); return g;
 }
-function lmg() { // 弾帯の機関銃
+function lmg0() { // 弾帯の機関銃
   const g = new T.Group(), s = m('#17191a', .42, .7), k = m('#0b0b0c', .8, .1), b = m('#8a6a2c', .32, .8), o = m('#2a3020', .7, .1), bolt = new T.Group();
   bar(g, s, .046, .070, -.225, .110, .050, .005); bar(g, s, .050, .016, -.21, .07, .092, .004); cyl(g, s, 0, .056, -.50, .0115, .52); for (let i = 0; i < 9; i++) cyl(g, k, 0, .056, -.27 - i * .030, .0185, .010); cyl(g, k, 0, .056, -.775, .0145, .055); box(g, s, 0, .086, -.64, .008, .040, .016); cyl(g, s, 0, .022, -.44, .0085, .26);
   for (const x of [-1, 1]) { const l = cyl(g, s, x * .016, .020, -.60, .005, .26); l.rotation.y = x * .03; } box(g, k, 0, .122, -.13, .014, .014, .13); box(g, s, 0, .108, -.075, .010, .030, .012); box(g, s, 0, .108, -.185, .010, .030, .012); bar(g, k, .050, .030, -.40, -.235, .018, .010);
@@ -43,14 +43,23 @@ function lmg() { // 弾帯の機関銃
   side(g, k, [[-.004, .018], [.002, -.044], [.010, -.066], [.040, -.070], [.042, -.058], [.034, .000], [.036, .018]], .030, .006); side(g, k, [[.105, .080], [.105, .022], [.170, .004], [.300, -.052], [.318, -.050], [.322, .070], [.306, .076]], .040, .008); { const t = new T.Mesh(new T.TorusGeometry(.021, .0028, 6, 16, Math.PI).rotateY(Math.PI / 2).rotateX(Math.PI), k); t.position.set(0, .014, -.028); g.add(t); }
   cyl(g, k, .034, .040, -.30, .012, .07); const l = new T.Mesh(new T.CircleGeometry(.0095, 16).rotateY(Math.PI), new T.MeshBasicMaterial({ color: '#fff6dc' })); l.position.set(.034, .040, -.3362); g.add(l); g.scale.setScalar(.86); g.muz = new V3(0, .056, -.83); return g;
 }
-function launcher() { // 肩にかつぐ擲弾筒
+function launcher0() { // 肩にかつぐ擲弾筒
   const g = new T.Group(), s = m('#20241a', .5, .45), w = m('#4a2614', .55, 0), k = m('#0c0c0d', .8, .1), o = m('#39421f', .55, .25), h = new T.Group();
   cyl(g, s, 0, .062, -.16, .0205, .86, 18); cyl(g, w, 0, .062, -.13, .0285, .27, 16); for (const z of [-.262, .002]) cyl(g, k, 0, .062, z, .0300, .014, 16); cyl(g, s, 0, .062, .30, .036, .10, 16, .0205); cyl(g, k, 0, .062, -.582, .0235, .022, 16);
   cyl(h, o, 0, .062, -.655, .030, .10, 18, .013); cyl(h, o, 0, .062, -.735, .0385, .06, 18, .030); cyl(h, o, 0, .062, -.815, .010, .10, 18, .0385); cyl(h, m('#8c8f90', .3, .9), 0, .062, -.875, .005, .03, 10); cyl(h, m('#b89a2a', .5, .2), 0, .062, -.768, .0392, .008, 18); g.add(h); g.head = h; g.slide = new T.Group(); g.add(g.slide);
   side(g, w, [[-.004, .040], [.002, -.044], [.010, -.066], [.040, -.070], [.042, -.058], [.032, .000], [.034, .040]], .028, .006); side(g, w, [[-.215, .040], [-.205, -.012], [-.240, -.014], [-.250, .040]], .026, .005); box(g, k, 0, .036, -.01, .020, .024, .09); box(g, s, 0, .108, -.20, .008, .054, .010); box(g, s, 0, .104, -.40, .008, .046, .010); { const t = new T.Mesh(new T.TorusGeometry(.021, .0028, 6, 16, Math.PI).rotateY(Math.PI / 2).rotateX(Math.PI), k); t.position.set(0, .022, -.028); g.add(t); }
   cyl(g, k, .036, .044, -.33, .012, .07); const l = new T.Mesh(new T.CircleGeometry(.0095, 16).rotateY(Math.PI), new T.MeshBasicMaterial({ color: '#fff6dc' })); l.position.set(.036, .044, -.3662); g.add(l); g.muz = new V3(0, .062, -.66); return g;
 }
-export { launcher };
+// 焼いた質感つきの銃に着せ替える。読み込みが終わるまでは簡単な形のまま動く
+let GB = null; const wait = [];
+const loadGuns = () => GB ||= Promise.all([fetch('a/gun.bin').then(r => r.arrayBuffer()), fetch('a/gun.webp').then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }))]).then(([b, im]) => {
+  let s = im; if (matchMedia('(hover:none)').matches) { const c = document.createElement('canvas'); c.width = 1536; c.height = 1024; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 1536, 1024); s = im.width; const D = x.getImageData(0, 0, 1536, 1024); s = new ImageData(D.data, 1536, 1024); }
+  const t = new T.Texture(s); t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; const n = new DataView(b).getUint32(0, true), o = 4 + n, H = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), P = {};
+  for (const h of H) { const g = new T.BufferGeometry(), q = new Int16Array(b.slice(o + h.p, o + h.p + h.v * 6)), p = new Float32Array(h.v * 3); for (let i = 0; i < p.length; i++) p[i] = q[i] / 30000; g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('normal', new T.BufferAttribute(new Int8Array(b, o + h.n, h.v * 3), 3, true)); g.setAttribute('uv', new T.BufferAttribute(new Uint16Array(b.slice(o + h.u, o + h.u + h.v * 4)), 2, true)); g.setIndex(new T.BufferAttribute(new Uint16Array(b.slice(o + h.x, o + h.x + h.i * 2)), 1)); (P[h.g] ||= {})[h.k] = g; }
+  return { P, M: new T.MeshStandardMaterial({ name: 'gun', color: '#cfcfcf', map: t, roughness: .5, metalness: .5 }) }; }).catch(e => { GB = null; throw e; });
+const dress = (g, n) => { g.gn = n; loadGuns().then(({ P, M }) => { if (!P[n]) return; const old = []; g.traverse(o => { if (o.isMesh && o.material.name === 'gun') old.push(o); }); old.forEach(o => { o.parent.remove(o); o.geometry.dispose(); }); for (const k in P[n]) { const o = new T.Mesh(P[n][k], M); (k === 'g' ? g : g[k] || g).add(o); } for (const q of new Set([g, g.slide, g.mg, g.head])) q && q.dressed && q.dressed(); }).catch(() => {}); return g; };
+const pistol = () => dress(pistol0(), 'pistol'), shotgun = () => dress(shotgun0(), 'shotgun'), rifle = () => dress(rifle0(), 'ak'), lmg = () => dress(lmg0(), 'lmg'), launcher = () => dress(launcher0(), 'rpg');
+export { launcher, loadGuns };
 const Q = new T.Quaternion(), IQ = new T.Quaternion();
 export { rifle };
 export class Arms {
@@ -58,7 +67,7 @@ export class Arms {
     this.W = W; this.scene = new T.Scene(); this.cam = new T.PerspectiveCamera(52, 1, .02, 10); this.t = this.kick = this.rl = this.pump = this.fl = 0; this.on = false; this.lag = { x: 0, y: 0 }; this.ly = W.yaw; this.lp = W.pitch; this.drop = 1;
     this.amb = [0,1,2,3,4,5].map(() => new V3(.2, .2, .2));
     this.own = { uA: { value: this.amb }, uZ: { value: new T.Vector4() }, uGlow: { value: new V3() }, gFire: { value: [new T.Vector4(0,0,0,0), new T.Vector4(0,0,0,0)] }, gFog: { value: new V3() }, gAim: { value: new T.Vector4() }, gL: { value: new T.Vector4(.3, 0, 1, 1) } };
-    this.guns = [pistol(), shotgun(), rifle(), lmg(), launcher()]; this.guns.forEach((g, i) => { W.patch(g, this.own, false); g.visible = !i; this.scene.add(g); });
+    this.guns = [pistol(), shotgun(), rifle(), lmg(), launcher()]; this.guns.forEach((g, i) => { W.patch(g, this.own, false); g.dressed = () => W.patch(g, this.own, false); g.visible = !i; this.scene.add(g); });
     this.flash = new T.Mesh(new T.PlaneGeometry(.34, .34), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { k: { value: 0 }, s: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: 'varying vec2 u;uniform float k,s;void main(){float r=length(u)*2.,a=atan(u.y,u.x)+s;float st=.45+.55*pow(abs(cos(a*2.5)),5.);float f=exp(-r*r*26.)*1.6+smoothstep(st,0.,r)*.75;gl_FragColor=vec4(mix(vec3(1.,.42,.08),vec3(1.,.93,.75),smoothstep(.1,.8,f))*f*k,1.);}' })); this.scene.add(this.flash);
   }
@@ -98,7 +107,7 @@ export class Arms {
     const G = this.G; hand('Right', G.r);
     if (rf) { const q = smooth(.05, .22, this.rl) * smooth(.98, .80, this.rl), d = smooth(.22, .36, this.rl) * smooth(.80, .60, this.rl); hand('Left', G.s, dirG(lerp(0, .015, q), lerp(.016, -.085 - .28 * d, q), lerp(-.075, .10 + .05 * d, q))); } else if (sg) hand('Left', G.s, dirG(0, 0, g.slide.position.z)); else { const m2 = smooth(.1, .4, this.rl) * smooth(.95, .7, this.rl); hand('Left', G.l, new V3(-.05 * m2, -.2 * m2, .06 * m2)); }
     this.flash.position.copy(P(g.muz.x, g.muz.y, g.muz.z)); this.flash.scale.setScalar(rf ? 1.15 + .4 * Math.random() : this.sg ? 1.7 : 1); this.flash.material.uniforms.k.value = this.fl; this.flash.visible = this.fl > .03;
-    if ((this.lt = (this.lt || 0) - dt) < 0) { this.lt = .15; if (W.cur || W.light0) { W.light0 ? W.light0(W.pos, this.amb, .8) : W.ambient(W.cur.s, W.pos, this.amb, .8); this.amb.forEach(a => a.multiplyScalar(1).addScalar(.16)); } }
+    if ((this.lt = (this.lt || 0) - dt) < 0) { this.lt = .15; if (W.cur || W.light0) { W.light0 ? W.light0(W.pos, this.amb, .8) : W.ambient(W.cur.s, W.pos, this.amb, .8); this.amb.forEach(a => a.multiplyScalar(W.light0 ? .62 : 1).addScalar(W.light0 ? .09 : .16)); } }
     const A = W.u.gAim.value; this.own.gL.value.x = W.u.gL.value.x * 1.3 + .12; this.own.gAim.value.set(A.x, A.y - A.z * .25, A.z, A.w * .42);
     const as = innerWidth / innerHeight; if (this.cam.aspect !== as) { this.cam.aspect = as; this.cam.fov = as < 1 ? 58 : 46; this.cam.updateProjectionMatrix(); } this.cam.updateMatrixWorld();
   }
