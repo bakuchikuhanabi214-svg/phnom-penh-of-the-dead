@@ -36,6 +36,7 @@ export default {
     const u = new URL(req.url), m = u.pathname.match(/^\/ws\/(\d{4})$/);
     if (m) { if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 }); return env.ROOM.get(env.ROOM.idFromName(m[1])).fetch(req); }
     if (u.pathname === '/api/score') { const o = req.headers.get('Origin'); if (!['GET', 'POST'].includes(req.method) || req.method === 'POST' && o !== u.origin) return json({ e: 'bad' }, 403); return env.BOARD.get(env.BOARD.idFromName('all')).fetch(req); }
+    if (u.pathname === '/play') return env.ASSETS.fetch(new Request(u.origin + '/', req)); // Xに新しいリンクとして読み直してもらうための入口
     return env.ASSETS.fetch(req);
   },
 };
