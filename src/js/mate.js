@@ -11,7 +11,7 @@ export class Tracer { // 弾の光の筋
 export class Mate extends Body {
   static async make(W, prop, model = 'c_m20') { const a = await W.actor(model, {}), m = new Mate(W, a); m.gun = prop(rifle()); m.gun.scale.setScalar(1); await a.borrow('moves', 'Idle'); await a.borrow('moves', 'Walk'); a.play('Idle', 0, .8); m.f = -1; m.yaw = m.pitch = 0; m.fl = 0; m.down = 0; m.float = false; m.tr = new Tracer(W); return m; }
   // p:状態（向き・撃った数・体力） base:車の向き
-  set(p, base = 0) { this.ty = p.yaw + base; this.tp = p.pitch; if (this.f < 0) this.f = p.f; if (p.f > this.f) { this.q = Math.min(4, (this.q || 0) + p.f - this.f); this.f = p.f; } this.tdown = p.l <= 0 ? 1 : 0; }
+  set(p, base = 0) { this.ty = p.yaw + base; this.tp = p.pitch; if (this.f < 0 || p.f < this.f) this.f = p.f; if (p.f > this.f) { this.q = Math.min(4, (this.q || 0) + p.f - this.f); this.f = p.f; } this.tdown = p.l <= 0 ? 1 : 0; }
   move(dt) {
     const e = 1 - Math.exp(-dt * 12); this.yaw += Math.atan2(Math.sin(this.ty - this.yaw), Math.cos(this.ty - this.yaw)) * e || 0; this.pitch += ((this.tp || 0) - this.pitch) * e; this.down += ((this.tdown || 0) - this.down) * (1 - Math.exp(-dt * 4)); const d = this.down; this.fl *= Math.exp(-dt * 30);
     aimD.set(-Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), -Math.cos(this.yaw) * Math.cos(this.pitch)); const rel = Math.atan2(aimD.x, aimD.z) - this.root.rotation.y, tw = clamp(Math.atan2(Math.sin(rel), Math.cos(rel)), -1.5, 1.5);
