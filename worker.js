@@ -8,6 +8,26 @@ export class Room {
   webSocketMessage(ws, m) { if (typeof m !== 'string' || m.length > 6000) return; for (const s of this.state.getWebSockets()) if (s !== ws) try { s.send(m); } catch {} }
   webSocketClose(ws) { try { ws.close(); } catch {} }
 }
+// ランダムマッチ。空きのある部屋主の接続だけを覚え、次に来た人へ部屋の番号を渡す（名前などは受け取らない）
+export class Match {
+  constructor(state) { this.state = state; }
+  // 空きのある部屋。まだ出発していない部屋を先に、古い順に選ぶ。渡したばかりの人数も数に入れる
+  open(not) {
+    const now = Date.now(); let best = null; for (const s of this.state.getWebSockets()) { const a = s.deserializeAttachment(); if (!a || s === not || now - a.t > 12000) continue; a.p = a.p.filter(t => now - t < 5000); if (a.n + a.p.length >= 4) continue; const k = (a.r ? 1e15 : 0) + a.b; if (!best || k < best.k) best = { s, a, k }; } return best;
+  }
+  give(o) { o.a.p.push(Date.now()); o.s.serializeAttachment(o.a); return o.a.c; }
+  async fetch(req) {
+    const q = new URL(req.url).searchParams.get('c') || '', now = Date.now(), again = /^m[a-z0-9]{8}$/.test(q); if (this.state.getWebSockets().length > 3000) return new Response('busy', { status: 503 });
+    const [a, b] = Object.values(new WebSocketPair()), o = again ? null : this.open(null); this.state.acceptWebSocket(b);
+    if (o) { b.send(JSON.stringify({ c: this.give(o), h: 0 })); } else { const c = again ? q : 'm' + [...crypto.getRandomValues(new Uint8Array(8))].map(x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join(''); b.serializeAttachment({ c, n: 1, r: 0, t: now, b: now, p: [] }); b.send(JSON.stringify({ c, h: 1 })); }
+    return new Response(null, { status: 101, webSocket: a });
+  }
+  webSocketMessage(ws, m) {
+    if (typeof m !== 'string' || m.length > 100) return; const a = ws.deserializeAttachment(); if (!a) return; let d; try { d = JSON.parse(m); } catch { return; } const n = d && Number.isInteger(d.n) && d.n > 0 && d.n < 5 ? d.n : 4; if (n > a.n) a.p.splice(0, n - a.n); a.n = n; a.r = d && d.r ? 1 : 0; a.t = Date.now(); ws.serializeAttachment(a);
+    if (a.n === 1 && !a.r && !a.p.length) { const o = this.open(ws); if (o && (o.a.b < a.b || o.a.b === a.b && o.a.c < a.c)) { const c = this.give(o); ws.serializeAttachment(null); ws.send(JSON.stringify({ c, h: 0 })); } } // ひとりで待つ部屋どうしは、古い方へまとめる
+  }
+  webSocketClose(ws) { try { ws.close(); } catch {} }
+}
 // 全国ランキング。保存するのは、端末ごとの乱数・名前・得点・日時だけ。b は s0〜s4（本編）か r・r1（逃走の大通り・河岸）、二人は頭に d、3〜4人は q（逃走だけ）
 const CAP = b => b.includes('r') ? 120000 : 20000, BOARD = /^(d?(s[0-4]|r1?)|qr1?)$/, ID = /^[a-z0-9]{16,40}$/;
 const NG = ['fuck', 'nigg', 'cunt', 'rape', 'hitler', 'http', 'www.', '.com', '死ね', 'しね', '殺す', 'ころす', 'まんこ', 'ちんこ', 'ちんぽ', 'レイプ', 'れいぷ', 'きちがい'];
@@ -33,8 +53,9 @@ export class Board {
 }
 export default {
   async fetch(req, env) {
-    const u = new URL(req.url), m = u.pathname.match(/^\/ws\/(\d{4})$/);
+    const u = new URL(req.url), m = u.pathname.match(/^\/ws\/(\d{4}|m[a-z0-9]{8})$/);
     if (m) { if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 }); return env.ROOM.get(env.ROOM.idFromName(m[1])).fetch(req); }
+    if (u.pathname === '/match') { if (req.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 }); if (req.headers.get('Origin') !== u.origin) return new Response('no', { status: 403 }); return env.MATCH.get(env.MATCH.idFromName('v2')).fetch(req); }
     if (u.pathname === '/api/score') { const o = req.headers.get('Origin'); if (!['GET', 'POST'].includes(req.method) || req.method === 'POST' && o !== u.origin) return json({ e: 'bad' }, 403); return env.BOARD.get(env.BOARD.idFromName('all')).fetch(req); }
     if (u.pathname === '/play') return env.ASSETS.fetch(new Request(u.origin + '/', req)); // Xに新しいリンクとして読み直してもらうための入口
     return env.ASSETS.fetch(req);

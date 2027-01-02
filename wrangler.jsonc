@@ -2,7 +2,7 @@
   "name": "phnom-penh-of-the-dead",
   "main": "worker.js",
   "compatibility_date": "2026-01-01",
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/ws/*", "/api/*"] },
-  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }, { "name": "BOARD", "class_name": "Board" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Board"] }]
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/ws/*", "/match", "/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }, { "name": "BOARD", "class_name": "Board" }, { "name": "MATCH", "class_name": "Match" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Board"] }, { "tag": "v3", "new_sqlite_classes": ["Match"] }]
 }
