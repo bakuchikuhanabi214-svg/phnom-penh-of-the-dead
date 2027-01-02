@@ -296,10 +296,10 @@ gl_FragColor.rgb+=uGlow*(.25+rim);
   step(dt) {
     if (this.paused) return;
     if (this.slowmo > 0) { this.slowmo -= dt; dt *= .28; } const hk = this.u.gHit.value, lo = this.low1 || 0; this.hitT = (this.hitT || 0) * Math.exp(-dt * 2.6); hk.x = this.hitT; hk.y = Math.max(this.hitT * .95, lo * (.52 + .13 * Math.sin(this.time * 5.2) ** 6)); hk.z = lo; hk.w = -this.hitT * .25;
-    this.time += dt; const u = this.u; u.gT.value = this.time;
+    this.stage && this.stage.step(dt); this.time += dt; const u = this.u; u.gT.value = this.time;
     for (const f of [...this.tick]) f(dt);
     u.gP.value.w *= Math.exp(-dt * 16); this.kick *= Math.exp(-dt * 14); this.knock = (this.knock || 0) * Math.exp(-dt * 6); this.shake *= Math.exp(-dt * 5);
-    const k = 1 - Math.exp(-dt * (this.turn || 28)); this.yaw += (this.tyaw - this.yaw) * k; this.pitch += (this.tpitch - this.pitch) * k;
+    if (!Number.isFinite(this.tyaw + this.yaw)) this.yaw = this.tyaw = this.gy || 0; if (!Number.isFinite(this.tpitch + this.pitch)) this.pitch = this.tpitch = 0; this.gy = this.tyaw; const k = 1 - Math.exp(-dt * (this.turn || 28)); this.yaw += (this.tyaw - this.yaw) * k; this.pitch += (this.tpitch - this.pitch) * k;
     const c = this.cam, t = this.time, s = this.shake;
     c.position.copy(this.pos); c.position.y += (this.bob || 0) + (this.drop || 0);
     c.rotation.set(this.pitch + Math.sin(t * .9) * .006 + this.kick * .02 + Math.sin(t * 47) * s * .035, this.yaw + Math.sin(t * .53) * .008 + Math.sin(t * 39) * s * .035, (this.roll || 0) + (this.knock || 0) + Math.sin(t * 31) * s * .03 + (this.tilt || 0));
@@ -311,7 +311,7 @@ gl_FragColor.rgb+=uGlow*(.25+rim);
     u.gFire.value.forEach((v, i) => { const f = near[i]; f ? v.set(f.m.position.x, f.m.position.y + .8, f.m.position.z, f.pow * (.8 + .2 * Math.sin(t * 11 + f.i) * Math.sin(t * 7.3))) : v.w = 0; });
   }
   draw() {
-    if (!this.cur && !this.flat) return; const r = this.r, c = this.cam, A = this.u.gAim.value;
+    if (this.stage) return this.stage.draw(this.r); if (!this.cur && !this.flat) return; const r = this.r, c = this.cam, A = this.u.gAim.value;
     const aim = k => A.set(innerWidth / 2 * this.dpr * k, innerHeight / 2 * this.dpr * k, Math.min(innerWidth, innerHeight) * this.dpr * k, (this.torch ?? 1.5) * this.torchK, this.u.gRes.value.set(innerWidth * this.dpr * k, innerHeight * this.dpr * k));
     if (this.flat) { aim(1); r.setRenderTarget(null); r.setClearColor(0, 1); r.clear(); if (this.cur) this.cur.g.visible = false; c.layers.set(0); r.render(this.scene, c); }
     else if (this.nxt && this.mv > 0) {
